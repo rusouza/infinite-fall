@@ -1,0 +1,200 @@
+extends Control
+class_name HUD
+
+var border_width: float
+var screen_size: Vector2
+
+@onready var left_panel: Control = $SafeAreaMarginContainer/LeftPanel
+@onready var right_panel: Control = $SafeAreaMarginContainer/RightPanel
+
+@onready var safe_area_margin_container: MarginContainer = $SafeAreaMarginContainer
+@export var score_label : Label
+@onready var timer_label: Label = $SafeAreaMarginContainer/LeftPanel/TimerLabel
+@onready var game_over_panel: ColorRect = $SafeAreaMarginContainer/GameOverPanel
+@onready var virtual_joystick: Control = $"../Virtual Joystick"
+@onready var biome_label: Label = $SafeAreaMarginContainer/BiomeLabel
+@onready var lives_label: Label = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/LivesContainer/LivesLabel
+@onready var biome_notification: Label = $SafeAreaMarginContainer/RightPanel/VBoxRight/BiomeNotification
+@onready var damage_notification: Label = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/DamageNotification
+@onready var score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel
+@onready var valor_score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel/Valor
+@onready var valor_distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel/ValorLabel
+@onready var damage_label: Label = $SafeAreaMarginContainer/DamageLabel
+@onready var distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel
+
+var best_score: int = 0
+var best_distance: float = 0.0
+
+signal restart_game
+signal exit_menu
+
+func _ready() -> void:
+	load_best_scores()
+	lives_label.text = "\n"
+	game_over_panel.hide()
+	biome_notification.visible = false
+	damage_notification.visible = false
+
+func load_best_scores():
+	var config = ConfigFile.new()
+	if config.load("user://scores.cfg") == OK:
+		best_score = config.get_value("scores", "best_score", 0)
+		best_distance = config.get_value("scores", "best_distance", 0)
+
+func save_best_scores():
+	var config = ConfigFile.new()
+	config.set_value("scores", "best_score", best_score)
+	config.set_value("scores", "best_distance", best_distance)
+	config.save("user://scores.cfg")
+
+func set_borders(width: float, size: Vector2):
+	border_width = width
+	screen_size = size
+	
+	# Posiciona painéis nas bordas
+	left_panel.position = Vector2(10, 20)
+	left_panel.size = Vector2(border_width - 20, size.y)
+	
+	right_panel.position = Vector2(size.x - border_width + 10, 20)
+	right_panel.size = Vector2(border_width - 20, size.y)
+	
+	# Centraliza debuffs e notificações na área de jogo
+	#debuff_label.position = Vector2(size.x / 2, 80)
+	biome_notification.position = Vector2(size.x / 2, size.y / 2)
+	#game_over_panel.position = Vector2(border_width, 0)
+	#game_over_panel.size = Vector2(size.x - border_width * 2, size.y)
+
+func show_damage_notification():
+	damage_notification.text = "❌ -1 VIDA"
+	damage_notification.visible = true
+	
+	var tween = create_tween()
+	tween.tween_property(damage_notification, "modulate:a", 1.0, 0.2)
+	tween.tween_interval(0.8)
+	tween.tween_property(damage_notification, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(func(): damage_notification.visible = false)
+
+func update_hud(data: Dictionary):
+	biome_label.text = data.biome
+	#lives_label.text = "VIDAS\n%d" % data.lives
+
+func update_score_label(number: int):
+	score_label.text = "Score: " + str(number)
+	valor_score_total_label.text = str(number)
+	
+func update_timer_label(number: int):
+	timer_label.text = "Tempo: " + str(number)
+
+func update_distancia_total_label(number: int):
+	valor_distancia_total_label.text = str(number) + "m"
+	
+func update_best_score_label(number: int):
+		valor_score_total_label.text = str(number)
+	
+func hide_game_over():
+	game_over_panel.hide()
+	virtual_joystick.show()
+
+func show_game_over(score: int, distance: float, time: float):
+	var new_record_score = false
+	var new_record_distance = false
+	
+	# Verifica records
+	if score > best_score:
+		best_score = score
+		new_record_score = true
+	
+	if distance > best_distance:
+		best_distance = distance
+		new_record_distance = true
+	
+	# Salva se bateu algum record
+	if new_record_score or new_record_distance:
+		save_best_scores()
+	
+	# Atualiza labels
+	var score_text = "Pontuação: " #% score
+	if new_record_score:
+		score_text += "🏆 NOVO RECORDE!"
+		score_total_label.text = score_text
+	
+	var distance_text = "Distância: " #% distance
+	if new_record_distance:
+		distance_text += "🏆 NOVO RECORDE!"
+		distancia_total_label.text = distance_text
+	
+	# Animação de recorde
+	if new_record_score or new_record_distance:
+		play_new_record_animation(new_record_score, new_record_distance)
+	
+	game_over_panel.show()
+	virtual_joystick.hide()
+
+func spawn_confetti():
+	var particles = CPUParticles2D.new()
+	particles.emitting = true
+	particles.one_shot = true
+	particles.explosiveness = 0.8
+	particles.amount = 60
+	particles.lifetime = 2.5
+	
+	# Posição no topo central
+	particles.position = Vector2(get_viewport().get_visible_rect().size.x / 2, 0)
+	
+	# Direção: cai pra baixo espalhando pros lados
+	particles.direction = Vector2(0, 1)
+	particles.spread = 60
+	particles.initial_velocity_min = 200
+	particles.initial_velocity_max = 400
+	particles.gravity = Vector2(0, 400)
+	
+	# Tamanho e rotação
+	particles.scale_amount_min = 4
+	particles.scale_amount_max = 10
+	particles.angular_velocity_min = -180
+	particles.angular_velocity_max = 180
+	
+	# Cores variadas com fade out no final
+	var gradient = Gradient.new()
+	gradient.colors = [Color.GOLD, Color.RED, Color.GREEN, Color.BLUE, Color.MAGENTA, Color(0, 1, 1, 0)]
+	gradient.offsets = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+	particles.color_ramp = gradient
+	
+	game_over_panel.add_child(particles)
+	
+	# Remove após terminar
+	var timer = get_tree().create_timer(3.0)
+	timer.timeout.connect(particles.queue_free)
+
+func play_new_record_animation(is_score_record: bool, is_distance_record: bool):
+	# Confetti!
+	spawn_confetti()
+	
+	# Confetti 3 vezes com intervalo de 1 segundo
+	for i in range(3):
+		var timer = get_tree().create_timer(i * 1.0)
+		timer.timeout.connect(spawn_confetti)
+
+func show_biome_notification(biome_name: String):
+	biome_notification.text = ">>> %s <<<" % biome_name
+	biome_notification.visible = true
+	
+	var tween = create_tween()
+	tween.tween_property(biome_notification, "modulate:a", 1.0, 0.3)
+	tween.tween_interval(2.0)
+	tween.tween_property(biome_notification, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(func(): biome_notification.visible = false)
+
+func _on_play_again_pressed() -> void:
+	restart_game.emit()
+
+func _on_sair_pressed() -> void:
+	exit_menu.emit()
+
+func show_heat_notification():
+	damage_label.text = "🔥 CALOR!"
+	damage_label.modulate = Color.ORANGE
+	damage_label.visible = true
+	await get_tree().create_timer(1.0).timeout
+	damage_label.visible = false
+	damage_label.modulate = Color.WHITE

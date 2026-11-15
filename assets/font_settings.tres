@@ -1,0 +1,7 @@
+[gd_resource type="LabelSettings" load_steps=2 format=3 uid="uid://djv1uwohq75d4"]
+
+[sub_resource type="FontVariation" id="FontVariation_na5l8"]
+
+[resource]
+font = SubResource("FontVariation_na5l8")
+font_size = 24

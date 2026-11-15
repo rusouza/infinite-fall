@@ -1,0 +1,244 @@
+[gd_scene load_steps=9 format=3 uid="uid://dt6eyemewhe3d"]
+
+[ext_resource type="Script" uid="uid://c06cyop1mtekt" path="res://scripts/hud.gd" id="1_ahhtf"]
+[ext_resource type="Script" uid="uid://cuaasqrliw8qk" path="res://scripts/safeAreaMarginContainer.gd" id="2_5ysmq"]
+[ext_resource type="LabelSettings" uid="uid://djv1uwohq75d4" path="res://assets/font_settings.tres" id="2_oo0fn"]
+[ext_resource type="PackedScene" path="res://scenes/upgrade_menu.tscn" id="9_upgmenu"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oo0fn"]
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_size = 5
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5ysmq"]
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_size = 5
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6fi6k"]
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_size = 5
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uo2fv"]
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_size = 5
+shadow_offset = Vector2(0, 3.41)
+
+[node name="HUD" type="Control" node_paths=PackedStringArray("score_label") groups=["hud"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ahhtf")
+score_label = NodePath("SafeAreaMarginContainer/RightPanel/VBoxRight/ScoreLabel")
+
+[node name="SafeAreaMarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_5ysmq")
+
+[node name="LeftPanel" type="Control" parent="SafeAreaMarginContainer"]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="VBoxLeft" type="VBoxContainer" parent="SafeAreaMarginContainer/LeftPanel"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 200.0
+offset_bottom = 150.0
+
+[node name="LivesContainer" type="HBoxContainer" parent="SafeAreaMarginContainer/LeftPanel/VBoxLeft"]
+layout_mode = 2
+
+[node name="LivesLabel" type="Label" parent="SafeAreaMarginContainer/LeftPanel/VBoxLeft/LivesContainer"]
+layout_mode = 2
+label_settings = ExtResource("2_oo0fn")
+
+[node name="DamageNotification" type="Label" parent="SafeAreaMarginContainer/LeftPanel/VBoxLeft"]
+layout_mode = 2
+label_settings = ExtResource("2_oo0fn")
+horizontal_alignment = 1
+
+[node name="TimerLabel" type="Label" parent="SafeAreaMarginContainer/LeftPanel"]
+visible = false
+layout_mode = 0
+offset_left = 16.0
+offset_top = 40.0
+offset_right = 103.0
+offset_bottom = 74.0
+text = "Tempo:"
+label_settings = ExtResource("2_oo0fn")
+
+[node name="RightPanel" type="Control" parent="SafeAreaMarginContainer"]
+layout_mode = 2
+size_flags_horizontal = 8
+
+[node name="VBoxRight" type="VBoxContainer" parent="SafeAreaMarginContainer/RightPanel"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -180.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 150.0
+grow_horizontal = 0
+alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="SafeAreaMarginContainer/RightPanel/VBoxRight"]
+layout_mode = 2
+text = "Score: 0"
+label_settings = ExtResource("2_oo0fn")
+horizontal_alignment = 2
+
+[node name="BiomeNotification" type="Label" parent="SafeAreaMarginContainer/RightPanel/VBoxRight"]
+layout_mode = 2
+label_settings = ExtResource("2_oo0fn")
+horizontal_alignment = 2
+
+[node name="BiomeLabel" type="Label" parent="SafeAreaMarginContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+label_settings = ExtResource("2_oo0fn")
+
+[node name="DamageLabel" type="Label" parent="SafeAreaMarginContainer"]
+layout_mode = 2
+vertical_alignment = 1
+
+[node name="GameOverPanel" type="ColorRect" parent="SafeAreaMarginContainer"]
+layout_mode = 2
+color = Color(0, 0, 0, 0.85)
+
+[node name="MarginContainer" type="MarginContainer" parent="SafeAreaMarginContainer/GameOverPanel"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -188.0
+offset_top = 40.0
+offset_right = 184.0
+offset_bottom = 135.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/MarginContainer"]
+layout_mode = 2
+
+[node name="sair" type="Button" parent="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
+theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_oo0fn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_5ysmq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_6fi6k")
+theme_override_styles/focus = SubResource("StyleBoxFlat_uo2fv")
+text = "Voltar ao Menu"
+
+[node name="playAgain" type="Button" parent="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
+theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_oo0fn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_5ysmq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_6fi6k")
+theme_override_styles/focus = SubResource("StyleBoxFlat_uo2fv")
+text = "Jogue Novamente"
+
+[node name="Label" type="Label" parent="SafeAreaMarginContainer/GameOverPanel"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -151.0
+offset_top = -11.5
+offset_right = 151.0
+offset_bottom = 11.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Você caiu longe demais."
+label_settings = ExtResource("2_oo0fn")
+
+[node name="DistanciaTotalLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel"]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 192.0
+offset_top = -192.0
+offset_right = 494.0
+offset_bottom = -158.0
+grow_vertical = 2
+text = "Distância:"
+label_settings = ExtResource("2_oo0fn")
+
+[node name="ValorLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel"]
+layout_mode = 0
+offset_top = 40.0
+offset_right = 40.0
+offset_bottom = 63.0
+label_settings = ExtResource("2_oo0fn")
+
+[node name="ScoreTotalLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -345.0
+offset_top = -192.0
+offset_right = -43.0
+offset_bottom = -158.0
+grow_horizontal = 0
+grow_vertical = 2
+text = "Pontuação"
+label_settings = ExtResource("2_oo0fn")
+
+[node name="Valor" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel"]
+layout_mode = 0
+offset_top = 40.0
+offset_right = 40.0
+offset_bottom = 63.0
+label_settings = ExtResource("2_oo0fn")
+
+[node name="Confetti" type="Node2D" parent="SafeAreaMarginContainer/GameOverPanel"]
+
+[node name="CPUParticles2D" type="CPUParticles2D" parent="SafeAreaMarginContainer/GameOverPanel/Confetti"]
+
+[connection signal="pressed" from="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer/sair" to="." method="_on_sair_pressed"]
+[connection signal="pressed" from="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer/playAgain" to="." method="_on_play_again_pressed"]
+
+[node name="UpgradeMenu" parent="." instance=ExtResource("9_upgmenu")]
