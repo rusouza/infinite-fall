@@ -7,10 +7,13 @@ extends Node
 ## addon's MCPDebugger (editor side). It does nothing outside a debug session, so it is
 ## safe to leave enabled (it no-ops in exported/non-debug builds).
 ##
-## Games that want to support force_break should check ``force_break_pending`` in their
-## main loop (e.g. _process) and call the ``breakpoint`` keyword when it is true.
+## The probe self-checks ``force_break`` every frame (see _process), so games
+## need no cooperation; ``check_force_break`` stays public for games that want
+## to break at a chosen point in their own loop instead.
 
 const MAX_DEPTH := 32
+# #641: share the editor's JSON coercion (single implementation of the shapes).
+const Coerce := preload("type_coerce.gd")
 
 var force_break_pending: bool = false  ## Set true by the editor via force_break message.
 
@@ -28,9 +31,30 @@ func check_force_break() -> bool:
 
 
 func _ready() -> void:
+	# #565: keep processing while the game's SceneTree is paused — games pause
+	# routinely (pause menus, death screens, dialogue) and this probe's frame
+	# grabs / property monitors / force-break check all defer to _process; an
+	# INHERIT node under a paused tree stops and every capture starves into a
+	# tool timeout. It only answers debugger messages, so ALWAYS is safe.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	if EngineDebugger.is_active():
 		EngineDebugger.register_message_capture("godot_mcp", _capture)
+		_register_output_logger()
 		EngineDebugger.send_message("godot_mcp:ready", [])
+
+
+func _exit_tree() -> void:
+	# PR #547 review: the Logger outlives the probe unless removed — on a
+	# play/stop/replay cycle the autoload is freed and re-instantiated, and a
+	# stale registered logger would keep sinking into a dead ring (duplicate
+	# entries across sessions, and a leaked OS-level logger). Remove it in the
+	# same EngineDebugger-active gate we registered it under.
+	if _output_logger != null and EngineDebugger.is_active() and OS.has_method("remove_logger"):
+		OS.call("remove_logger", _output_logger)
+		_output_logger = null
+	_output_lock.lock()
+	_output_ring.clear()
+	_output_lock.unlock()
 
 
 ## Capture handler: the "godot_mcp:" prefix is stripped before this is called.
@@ -39,8 +63,16 @@ func _capture(message: String, data: Array) -> bool:
 		"ping":
 			EngineDebugger.send_message("godot_mcp:pong", [])
 			return true
+		"get_output":
+			EngineDebugger.send_message("godot_mcp:game_output", [_output_snapshot()])
+			return true
 		"get_scene_tree":
-			EngineDebugger.send_message("godot_mcp:scene_tree", [_serialize_tree()])
+			# #670: echo the request_id so the editor serves a reply only to the
+			# poll that asked for it (never the previous call's tree).
+			EngineDebugger.send_message("godot_mcp:scene_tree", [{
+				"request_id": str(_payload(data).get("request_id", "")),
+				"tree": _serialize_tree(),
+			}])
 			return true
 		"simulate_key":
 			_inject_key(_payload(data))
@@ -57,6 +89,12 @@ func _capture(message: String, data: Array) -> bool:
 		"monitor_property":
 			_start_monitor(_payload(data))
 			return true
+		"read_property":
+			# #571: dedicated one-shot read — reads the value now and replies
+			# immediately, never touching the monitor slot, so a one-shot assert
+			# cannot replace a running monitor_property capture.
+			EngineDebugger.send_message("godot_mcp:read_property", [_read_property(_payload(data))])
+			return true
 		"find_ui":
 			EngineDebugger.send_message("godot_mcp:ui_elements", [_find_ui(_payload(data))])
 			return true
@@ -67,7 +105,23 @@ func _capture(message: String, data: Array) -> bool:
 			_record_stop()
 			return true
 		"get_performance":
-			EngineDebugger.send_message("godot_mcp:performance", [_performance_snapshot()])
+			# #670: echo the request_id (same request-scoping as get_scene_tree).
+			EngineDebugger.send_message("godot_mcp:performance", [{
+				"request_id": str(_payload(data).get("request_id", "")),
+				"monitors": _performance_snapshot(),
+			}])
+			return true
+		"evaluate":
+			# #677: expression evaluation runs in the game via Expression (the editor
+			# debugger's paused-frame eval protocol is not exposed to plugins). Echo
+			# the request_id so the editor serves the reply to the right poll.
+			EngineDebugger.send_message("godot_mcp:evaluation", [_evaluate(_payload(data))])
+			return true
+		"capture_frame":
+			# Deferred one rendered frame: an inline texture read-back can return the
+			# previous frame (or stall); the grab runs in _process and replies when done.
+			_frame_request_id = str(_payload(data).get("request_id", ""))
+			_frame_pending = true
 			return true
 		"clear_breakpoints":
 			EngineDebugger.clear_breakpoints()
@@ -114,6 +168,46 @@ func _performance_snapshot() -> Dictionary:
 	return monitors
 
 
+# --- game frame capture (issue #446) ----------------------------------------
+
+var _frame_request_id := ""
+var _frame_pending := false
+
+
+## Grab the game's root viewport on the next rendered frame and push it to the
+## editor as base64 PNG. Runs in _process (outside _capture) so the read-back
+## happens after this frame has been drawn.
+func _grab_frame() -> void:
+	var viewport := get_viewport()
+	var err := ""
+	var image: Image = null
+	if viewport == null:
+		err = "Game viewport is unavailable."
+	else:
+		var texture := viewport.get_texture()
+		if texture == null:
+			err = "No viewport texture (no rendered frame)."
+		else:
+			image = texture.get_image()
+			if image == null or image.is_empty():
+				err = "Could not capture the game viewport image."
+	if err.is_empty():
+		EngineDebugger.send_message("godot_mcp:game_frame", [{
+			"request_id": _frame_request_id,
+			"format": "png",
+			"width": image.get_width(),
+			"height": image.get_height(),
+			"base64": Marshalls.raw_to_base64(image.save_png_to_buffer()),
+		}])
+	else:
+		# An error result still closes the request so the poller doesn't spin.
+		EngineDebugger.send_message("godot_mcp:game_frame", [{
+			"request_id": _frame_request_id,
+			"ready": true,
+			"error": err,
+		}])
+
+
 # --- input simulation (issue #36) ------------------------------------------
 
 const _MOUSE_BUTTONS := {
@@ -131,7 +225,14 @@ func _payload(data: Array) -> Dictionary:
 
 func _inject_key(d: Dictionary) -> void:
 	var event := InputEventKey.new()
-	event.keycode = OS.find_keycode_from_string(str(d.get("key", "")))
+	var key := OS.find_keycode_from_string(str(d.get("key", "")))
+	# #570: set BOTH keycodes like real hardware events do. The Input Map editor
+	# binds actions by physical keycode by default, and an event carrying only
+	# `keycode` never matches such a binding (docs: comparison is keycode →
+	# physical_keycode, first match wins). `physical_keycode` here is the key's
+	# US-QWERTY position, exactly what a real keypress reports.
+	event.keycode = key
+	event.physical_keycode = key
 	event.pressed = bool(d.get("pressed", true))
 	event.shift_pressed = bool(d.get("shift", false))
 	event.ctrl_pressed = bool(d.get("ctrl", false))
@@ -140,6 +241,7 @@ func _inject_key(d: Dictionary) -> void:
 	# device left at default 0. Verified on Godot 4.7 (GH-116274 made real keyboard
 	# events device=16 / mouse=32) that injected events still reach _input/
 	# _unhandled_input and update InputMap action state — tests/input_inject_smoke.gd.
+	# #570: keycode + physical_keycode are both set, so bindings of either type fire.
 	Input.parse_input_event(event)
 	_ack()
 
@@ -226,11 +328,34 @@ var _monitor_property := ""
 var _monitor_remaining := 0
 var _monitor_samples: Array = []
 var _monitor_error := ""
+# #536 push-on-change state: last queued value (JSON-safe) for the change test,
+# the epsilon used for float comparisons, and frames since the last queued sample.
+var _monitor_last_value: Variant = null
+var _monitor_last_queued_frame := -1
+var _monitor_epsilon := 0.0001
+var _monitor_on_change_only := true
+var _monitor_requested := 0
+# #536 probe self-timing: cumulative microseconds spent sampling (get + change
+# test + queue), so the profiling surface can measure the frame-time win.
+var _monitor_sampling_usec := 0
+var _monitor_dropped_duplicates := 0
 
 
 ## Sample the monitored property once per frame until the requested count is reached,
 ## then push the completed series to the editor (bounded capture — no perpetual stream).
+## #536: with on_change_only (default) a sample is queued only when the JSON-coerced
+## value differs from the last queued one — exact for non-floats, epsilon-tolerant for
+## floats — and duplicates are dropped (counted). The capture still ends after
+## `samples` frames, so the series may hold fewer entries than requested.
+## Also services force_break: an editor-requested break fires here (one ``breakpoint``
+## inside this frame), so the game needs no cooperation.
 func _process(_delta: float) -> void:
+	if _frame_pending:
+		_frame_pending = false
+		_grab_frame()
+		return  # this frame's read-back replaces the sample pass
+	if check_force_break():
+		return  # resumed after the break; skip this frame's sample so monitors freeze while paused
 	if _monitor_remaining <= 0:
 		return
 	_monitor_remaining -= 1
@@ -239,12 +364,112 @@ func _process(_delta: float) -> void:
 		_monitor_error = "node not found at '%s'" % String(_monitor_target)
 		_monitor_remaining = 0
 	else:
-		_monitor_samples.append({
-			"frame": Engine.get_process_frames(),
-			"value": _json_safe(node.get(_monitor_property)),
-		})
+		var sample_start := Time.get_ticks_usec()
+		var value := Coerce.to_json(node.get(_monitor_property))
+		if _should_queue_sample(value, Engine.get_process_frames()):
+			_monitor_samples.append({
+				"frame": Engine.get_process_frames(),
+				"value": value,
+			})
+		_monitor_sampling_usec += Time.get_ticks_usec() - sample_start
 	if _monitor_remaining <= 0:
 		_push_samples()
+
+
+## The #536 push-on-change decision for one frame's reading: queue when the value
+## differs from the last queued one (exact for non-floats, epsilon-tolerant for
+## floats) — or always, when legacy on_change_only=false. Unchanged readings are
+## dropped and counted (honest stats, never silent). Updates the last-value state.
+func _should_queue_sample(value: Variant, frame: int) -> bool:
+	var changed := not _values_equal(value, _monitor_last_value, _monitor_epsilon)
+	if _monitor_on_change_only and not changed:
+		_monitor_dropped_duplicates += 1
+		return false
+	_monitor_last_value = value
+	_monitor_last_queued_frame = frame
+	return true
+
+
+## Value equality for the #536 change test: floats compare within `epsilon`
+## (recursively for the dict/array shapes Coerce.to_json emits), everything else
+## compares exactly. A float inside a Vector2/Color dict differs when any
+## component exceeds epsilon. Mismatched types are always a difference — GDScript
+## raises on `==` between mismatched operand types (e.g. int vs String), so the
+## type check precedes the comparison.
+func _values_equal(a: Variant, b: Variant, epsilon: float) -> bool:
+	if typeof(a) != typeof(b):
+		return false
+	if typeof(a) == TYPE_FLOAT:
+		return absf(a - b) <= epsilon
+	if typeof(a) == TYPE_DICTIONARY:
+		if (a as Dictionary).size() != (b as Dictionary).size():
+			return false
+		for key in a:
+			if not (b as Dictionary).has(key):
+				return false
+			if not _values_equal(a[key], b[key], epsilon):
+				return false
+		return true
+	if typeof(a) == TYPE_ARRAY:
+		if (a as Array).size() != (b as Array).size():
+			return false
+		for i in range((a as Array).size()):
+			if not _values_equal(a[i], b[i], epsilon):
+				return false
+		return true
+	return a == b
+
+
+## #677: evaluate a GDScript expression in the running game via Expression.
+## The editor debugger's paused-frame eval protocol is not exposed to editor
+## debugger plugins on Godot 4.7, so evaluation runs in-game instead (the base
+## instance is the scene root; it is not frame-scoped). Returns the JSON-safe
+## value, or an `error` string on parse/execute failure — never silent.
+func _evaluate(d: Dictionary) -> Dictionary:
+	var expression := str(d.get("expression", ""))
+	var request_id := str(d.get("request_id", ""))
+	var result := {
+		"request_id": request_id, "expression": expression,
+		"value": null, "evaluated": true, "error": "",
+	}
+	if expression.is_empty():
+		result["error"] = "empty expression"
+		return result
+	var expr := Expression.new()
+	if expr.parse(expression) != OK:
+		result["error"] = "parse error: %s" % expr.get_error_text()
+		return result
+	var value: Variant = expr.execute([], get_tree().root, false)
+	if expr.has_execute_failed():
+		result["error"] = "evaluation failed: %s" % expr.get_error_text()
+		return result
+	result["value"] = Coerce.to_json(value)
+	return result
+
+
+## #571 one-shot read: resolve the node, read the property once, reply now.
+## Uses the same JSON-safe coercion as the monitor series and the same
+## read-property semantics (built-ins + script vars), but shares no state with
+## the monitor slot — a capture in progress keeps capturing.
+func _read_property(d: Dictionary) -> Dictionary:
+	var node_path := str(d.get("node_path", ""))
+	var property := str(d.get("property", ""))
+	var request_id := str(d.get("request_id", ""))
+	var node := get_node_or_null(NodePath(node_path))
+	if node == null:
+		return {
+			"request_id": request_id, "node_path": node_path, "property": property,
+			"value": null, "error": "node not found at '%s'" % node_path, "ready": true,
+		}
+	if not (property in node):
+		return {
+			"request_id": request_id, "node_path": node_path, "property": property,
+			"value": null, "error": "no property '%s' on the node" % property, "ready": true,
+		}
+	return {
+		"request_id": request_id, "node_path": node_path, "property": property,
+		"value": Coerce.to_json(node.get(property)), "error": "", "ready": true,
+	}
 
 
 func _start_monitor(d: Dictionary) -> void:
@@ -252,7 +477,15 @@ func _start_monitor(d: Dictionary) -> void:
 	_monitor_property = str(d.get("property", ""))
 	_monitor_samples = []
 	_monitor_error = ""
+	_monitor_last_value = null
+	_monitor_last_queued_frame = -1
+	_monitor_sampling_usec = 0
+	_monitor_dropped_duplicates = 0
+	# #536: dedup defaults on; epsilon clamps to a sane positive range.
+	_monitor_on_change_only = bool(d.get("on_change_only", true))
+	_monitor_epsilon = clampf(float(d.get("epsilon", 0.0001)), 0.0, 1.0e9)
 	var count := clampi(int(d.get("samples", 30)), 1, _MONITOR_MAX_SAMPLES)
+	_monitor_requested = count
 	var node := get_node_or_null(_monitor_target)
 	if node == null:
 		_monitor_error = "node not found at '%s'" % String(_monitor_target)
@@ -274,6 +507,13 @@ func _push_samples() -> void:
 		"samples": _monitor_samples,
 		"error": _monitor_error,
 		"ready": true,
+		# #536 honesty stats: the capture ran `requested` frames; `dropped_duplicates`
+		# says how many unchanged readings were collapsed, and `sampling_usec` is the
+		# cumulative probe-side sampling time (the profiling surface measures the win).
+		"requested": _monitor_requested,
+		"dropped_duplicates": _monitor_dropped_duplicates,
+		"sampling_usec": _monitor_sampling_usec,
+		"on_change_only": _monitor_on_change_only,
 	}])
 
 
@@ -389,16 +629,110 @@ func _button_name(index: int) -> String:
 	return ""
 
 
-## Minimal JSON-safe conversion for monitored property values (common Godot types).
-func _json_safe(value: Variant) -> Variant:
-	match typeof(value):
-		TYPE_VECTOR2, TYPE_VECTOR2I:
-			return {"x": value.x, "y": value.y}
-		TYPE_VECTOR3, TYPE_VECTOR3I:
-			return {"x": value.x, "y": value.y, "z": value.z}
-		TYPE_COLOR:
-			return {"r": value.r, "g": value.g, "b": value.b, "a": value.a}
-		TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING:
-			return value
-		_:
-			return str(value)
+# --- game output capture (issue #534) ----------------------------------------
+
+## The bounded output ring: entries {seq, kind, text, time_ms}. kind is
+## "stdout" (print + printerr-style stderr lines), "error" (push_error /
+## script errors / engine errors), or "warning" (push_warning / engine
+## warnings). Bounded per the honesty rules — eviction is counted (`dropped`),
+## never silent.
+const MAX_OUTPUT := 500
+
+## The ring + the running sequence cursor + the eviction counter. The Logger
+## callback can fire from ANY thread (Godot logging contract), so all access
+## is mutex-guarded.
+var _output_lock: Mutex = Mutex.new()
+var _output_ring: Array = []
+var _output_seq := 0
+var _output_dropped := 0
+# #648: typed Object, not Logger — a `: Logger` annotation would fail to parse on
+# the 4.4 floor (Logger is 4.5+). Null on 4.4 / when output capture is unavailable.
+var _output_logger: Object = null
+
+
+## Register the output logger in _ready (EngineDebugger-active gate lives in
+## _ready; the logger is registered alongside it so captures start as early
+## as the probe itself).
+##
+## #648/#738: `Logger` + `OS.add_logger` are Godot 4.5+. A Logger subclass cannot
+## live in a `.gd` file: the editor parses every script in the project (even
+## without a `class_name`), so extending Logger would break the 4.4/4.6 floor at
+## editor load. Compile the subclass from this string instead — only when the
+## 4.5+ API exists — so the 4.4 editor never parses it. Output capture degrades
+## to an empty ring on 4.4; every other probe feature works.
+const _LOGGER_SOURCE := """
+extends Logger
+
+var _sink: Callable
+
+
+func _init(sink: Callable) -> void:
+	_sink = sink
+
+
+func _log_message(message: String, error: bool) -> void:
+	_sink.call(message, "error" if error else "stdout")
+
+
+func _log_error(
+	function: String, file: String, line: int, code: String, rationale: String,
+	_editor_notify: bool, error_type: int, _script_backtraces: Array
+) -> void:
+	var kind := "error"
+	if error_type == Logger.ERROR_TYPE_WARNING:
+		kind = "warning"
+	# `rationale` carries the human text for push_error/push_warning/script errors;
+	# `code` is the engine-side message. Prefer whichever is present.
+	var text := rationale
+	if text.is_empty():
+		text = code
+	if text.is_empty():
+		text = "%s @ %s:%d" % [function, file, line]
+	_sink.call(text, kind)
+"""
+
+
+func _register_output_logger() -> void:
+	if not OS.has_method("add_logger"):
+		return
+	var logger_script := GDScript.new()
+	logger_script.source_code = _LOGGER_SOURCE
+	if logger_script.reload() != OK:
+		return
+	_output_logger = logger_script.new(_on_output_line)
+	OS.call("add_logger", _output_logger)
+
+
+## Logger sink (any thread): append {seq, kind, text, time_ms} into the ring,
+## evicting the oldest entry (counted) beyond MAX_OUTPUT.
+func _on_output_line(text: String, kind: String) -> void:
+	_output_lock.lock()
+	_output_seq += 1
+	_output_ring.append({
+		"seq": _output_seq,
+		"kind": kind,
+		"text": text,
+		"time_ms": float(Time.get_ticks_msec()),
+	})
+	if _output_ring.size() > MAX_OUTPUT:
+		_output_ring.pop_front()
+		_output_dropped += 1
+	_output_lock.unlock()
+
+
+## Snapshot the ring for the editor (called from _capture → get_output).
+## Returns {entries, next_seq, total, dropped}; `total` is the count of
+## entries ever captured so the editor can detect eviction (entries <
+## total - dropped is impossible; dropped is the honest eviction count).
+func _output_snapshot() -> Dictionary:
+	_output_lock.lock()
+	var entries := _output_ring.duplicate(true)
+	var next_seq := _output_seq
+	var dropped := _output_dropped
+	_output_lock.unlock()
+	return {
+		"entries": entries,
+		"next_seq": next_seq,
+		"total": next_seq,
+		"dropped": dropped,
+	}

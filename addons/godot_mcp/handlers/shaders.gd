@@ -1,25 +1,13 @@
 @tool
 class_name MCPShadersHandlers
 extends RefCounted
-const Coerce := preload("res://addons/godot_mcp/type_coerce.gd")
+const Coerce := preload("../type_coerce.gd")
 ## Domain handler: shaders.
 ##
 ## Registered by the router on _init().  Each handler receives params dict and
 ## returns a response body (without id) via the router's _ok / _fail builders.
 
 var _router: MCPCommandRouter
-
-
-
-func _to_vec4(value: Variant) -> Vector4:
-	if value is Array and (value as Array).size() == 4:
-		return Vector4(float(value[0]), float(value[1]), float(value[2]), float(value[3]))
-	if value is Dictionary:
-		return Vector4(
-			float(value.get("x", 0.0)), float(value.get("y", 0.0)),
-			float(value.get("z", 0.0)), float(value.get("w", 0.0))
-		)
-	return Vector4.ZERO
 
 
 func _init(router: MCPCommandRouter) -> void:
@@ -43,10 +31,11 @@ func _cmd_create_shader(params: Dictionary) -> Dictionary:
 	var code := str(params.get("code", ""))
 	if code.is_empty():
 		return _router._fail("VALIDATION_ERROR", "'code' must be a non-empty shader source.")
+	var before_state := MCPReceipt.file_state(path)
 	var existed := FileAccess.file_exists(path)
 	var old := FileAccess.get_file_as_string(path) if existed else ""
 	var ur := EditorInterface.get_editor_undo_redo()
-	ur.create_action("Create shader %s" % path)
+	ur.create_action("Create shader %s" % path, UndoRedo.MERGE_DISABLE, _router.asset_action_context())
 	ur.add_do_method(_router, "_write_file_text", path, code)
 	if existed:
 		ur.add_undo_method(_router, "_write_file_text", path, old)
@@ -55,7 +44,21 @@ func _cmd_create_shader(params: Dictionary) -> Dictionary:
 		# so nothing is left orphaned.
 		ur.add_undo_method(_router, "_remove_file_with_uid", path)
 	ur.commit_action()
-	return _router._ok({"shader_path": path, "created": not existed})
+	if FileAccess.get_file_as_string(path) != code:
+		return _router._ok({
+			"shader_path": path,
+			"created": false,
+			"hint": "The editor did not keep the shader source.",
+			"receipt": MCPReceipt.make("noop", []),
+		})
+	return _router._ok({
+		"shader_path": path,
+		"created": not existed,
+		"receipt": MCPReceipt.make(
+			"created" if not existed else "updated",
+			[MCPReceipt.change(path, "write", before_state, MCPReceipt.file_state(path))],
+		),
+	})
 
 
 
@@ -83,9 +86,13 @@ func _cmd_assign_shader_material(params: Dictionary) -> Dictionary:
 	var shader: Resource = ResourceLoader.load(shader_path)
 	if not (shader is Shader):
 		return _router._fail("VALIDATION_ERROR", "'%s' is not a Shader." % shader_path)
+	var persistence := _router._helpers.persistent_target(node)
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	var prev: Variant = node.get(prop)
+	var before_shader := ""
+	if prev is ShaderMaterial and (prev as ShaderMaterial).shader != null:
+		before_shader = (prev as ShaderMaterial).shader.resource_path
 	var ur := EditorInterface.get_editor_undo_redo()
 	ur.create_action("Assign shader material to %s" % node.name)
 	ur.add_do_property(node, prop, material)
@@ -94,11 +101,27 @@ func _cmd_assign_shader_material(params: Dictionary) -> Dictionary:
 	if prev is Resource:  # keep the prior material alive for undo
 		ur.add_undo_reference(prev)
 	ur.commit_action()
-	return _router._ok({
+	var landed_material: Variant = node.get(prop)
+	if not (landed_material is ShaderMaterial) or (landed_material as ShaderMaterial).shader != shader:
+		return _router._ok(_router._helpers.with_persistence({
+			"node_path": str(params.get("node_path")),
+			"shader_path": shader_path,
+			"material_property": prop,
+			"assigned": false,
+			"hint": "The editor did not keep the shader material.",
+			"receipt": MCPReceipt.make("noop", []),
+		}, persistence))
+	var already := before_shader == shader_path
+	return _router._ok(_router._helpers.with_persistence({
 		"node_path": str(params.get("node_path")),
 		"shader_path": shader_path,
 		"material_property": prop,
-	})
+		"assigned": true,
+		"receipt": MCPReceipt.make(
+			"existed" if already else "updated",
+			[] if already else [MCPReceipt.change(str(params.get("node_path")), "set", before_shader, shader_path)],
+		),
+	}, persistence))
 
 
 
@@ -117,13 +140,46 @@ func _cmd_set_shader_param(params: Dictionary) -> Dictionary:
 	if name.is_empty():
 		return _router._fail("VALIDATION_ERROR", "'name' must be a non-empty string.")
 	var value: Variant = _coerce_shader_value(params.get("value"), str(params.get("param_type", "")))
+	# #474: refuse an undeclared name BEFORE building the undo action. The old
+	# read-back check never fired — ShaderMaterial::set_shader_parameter caches
+	# any name (declared or not), so the read-back of a non-null value is never
+	# null, and the rejected set still became an undo step + a saved
+	# shader_parameter/<name> cache entry. Declared names come from the shader
+	# itself (#465/#470 read the same list for get_param).
+	var shader: Variant = material.shader
+	var uniform_names := PackedStringArray()
+	if shader is Shader:
+		for uniform in (shader as Shader).get_shader_uniform_list():
+			uniform_names.append(str(uniform.get("name", "")))
+	if not uniform_names.has(name):
+		var expected := ", ".join(uniform_names) if uniform_names.size() > 0 else "(no uniforms)"
+		return _router._fail(
+			"VALIDATION_ERROR",
+			"Uniform '%s' is not declared on the material's shader (declared: %s). Declare the uniform on the shader first; nothing was set." % [name, expected],
+			"param",
+		)
+	var persistence := _router._helpers.resource_persistence(node, [material])
 	var prev: Variant = material.get_shader_parameter(name)
 	var ur := EditorInterface.get_editor_undo_redo()
 	ur.create_action("Set shader param %s" % name)
 	ur.add_do_method(material, "set_shader_parameter", name, value)
 	ur.add_undo_method(material, "set_shader_parameter", name, prev)
 	ur.commit_action()
-	return _router._ok({"node_path": str(params.get("node_path")), "name": name})
+	# #460: read-back after commit — set:true reflects the landed value, not the
+	# requested one (the #414 pattern). Undeclared names are refused above, so a
+	# non-null request always lands in the cache here.
+	var landed: Variant = material.get_shader_parameter(name)
+	var already := Coerce.values_equal(prev, landed)
+	return _router._ok(_router._helpers.with_persistence({
+		"node_path": str(params.get("node_path")),
+		"name": name,
+		"value": Coerce.to_json(landed),
+		"set": true,
+		"receipt": MCPReceipt.make(
+			"existed" if already else "updated",
+			[] if already else [MCPReceipt.change(str(params.get("node_path")), "set", prev, landed)],
+		),
+	}, persistence))
 
 
 func _cmd_get_shader_param(params: Dictionary) -> Dictionary:
@@ -140,11 +196,14 @@ func _cmd_get_shader_param(params: Dictionary) -> Dictionary:
 	var name := str(params.get("name", ""))
 	if name.is_empty():
 		return _router._fail("VALIDATION_ERROR", "'name' must be a non-empty string.")
+	# The uniform list lives on the Shader; ShaderMaterial has no list of its own (#465).
 	var exists := false
-	for param in material.get_shader_parameter_list():
-		if param.name == name:
-			exists = true
-			break
+	var shader: Shader = material.shader
+	if shader != null:
+		for uniform in shader.get_shader_uniform_list():
+			if str(uniform.get("name", "")) == name:
+				exists = true
+				break
 	var value: Variant = material.get_shader_parameter(name)
 	return _router._ok({
 		"node_path": str(params.get("node_path")),
@@ -177,7 +236,7 @@ func _coerce_shader_value(value: Variant, param_type: String) -> Variant:
 		"vector3":
 			return Coerce.from_json(value, TYPE_VECTOR3)
 		"vector4":
-			return _router._to_vec4(value)
+			return Coerce.from_json(value, TYPE_VECTOR4)
 		_:
 			if value is Array:
 				match (value as Array).size():
@@ -186,7 +245,7 @@ func _coerce_shader_value(value: Variant, param_type: String) -> Variant:
 					3:
 						return Coerce.from_json(value, TYPE_VECTOR3)
 					4:
-						return _router._to_vec4(value)
+						return Coerce.from_json(value, TYPE_VECTOR4)
 			if value is String and value.is_valid_html_color():
 				return Color.html(value)
 			return value

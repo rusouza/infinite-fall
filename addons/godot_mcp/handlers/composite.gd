@@ -1,13 +1,13 @@
 @tool
 class_name MCPCompositeHandlers
 extends RefCounted
-const Coerce := preload("res://addons/godot_mcp/type_coerce.gd")
+const Coerce := preload("../type_coerce.gd")
 ## Domain handler: composite/macro tools (issue #154).
 ##
 ## Each handler collapses a multi-step scene edit into ONE UndoRedo action and a
 ## single bridge round-trip. Registered by the router on _init().
 
-const Inspect := preload("res://addons/godot_mcp/scene_inspect.gd")
+const Inspect := preload("../scene_inspect.gd")
 
 var _router: MCPCommandRouter
 
@@ -38,16 +38,21 @@ func _build_node(
 	var node: Node = ClassDB.instantiate(node_type)
 	node.name = node_name
 	var set_names: Array = []
+	var property_values: Dictionary = {}
 	for prop in properties:
 		var prop_name := str(prop)
-		var prop_type := _router._property_type(node, prop_name)
+		var prop_type := _router._helpers.property_type(node, prop_name)
 		if prop_type == -1:
 			node.free()
 			return _router._fail(
 				"VALIDATION_ERROR", "'%s' has no property '%s'." % [node_type, prop_name]
 			)
-		node.set(prop_name, Coerce.from_json(properties[prop], prop_type))
-		set_names.append(prop_name)
+		var coerced: Variant = Coerce.from_json(properties[prop], prop_type)
+		node.set(prop_name, coerced)
+		# #756: only claim a property that the read-back says actually landed.
+		if Coerce.values_equal(node.get(prop_name), coerced):
+			set_names.append(prop_name)
+			property_values[prop_name] = coerced
 	if not script_path.is_empty():
 		if not ResourceLoader.exists(script_path):
 			node.free()
@@ -57,7 +62,7 @@ func _build_node(
 			node.free()
 			return _router._fail("VALIDATION_ERROR", "'%s' is not a script resource." % script_path)
 		node.set_script(script)
-	return {"node": node, "properties_set": set_names}
+	return {"node": node, "properties_set": set_names, "property_values": property_values}
 
 
 func _maybe_save(params: Dictionary) -> bool:
@@ -105,26 +110,55 @@ func _cmd_compose_node(params: Dictionary) -> Dictionary:
 		node.add_child(child_node)
 		child_nodes.append(child_node)
 
-	var undo_redo := EditorInterface.get_editor_undo_redo()
-	undo_redo.create_action("Compose %s" % node.name)
-	undo_redo.add_do_method(parent, "add_child", node)
-	undo_redo.add_do_method(node, "set_owner", root)
-	for child_node in child_nodes:
-		undo_redo.add_do_method(child_node, "set_owner", root)
-	undo_redo.add_do_reference(node)
-	undo_redo.add_undo_method(parent, "remove_child", node)
-	undo_redo.commit_action()
-
+	# #477 (parent rule): a composed node under a non-editable instanced parent
+	# (and its whole subtree) is lost on save. #528: one shared commit — the
+	# N-child variant with whole-subtree ownership inside the same action (the
+	# undo side removes the subtree root, which drops the whole subtree).
+	var persistence := _router._helpers.persistent_target(parent)
+	var paths: Array = _router._helpers.commit_add_children(
+		parent, [node], "Compose %s" % node.name, true
+	)
+	var node_path: String = paths[0]
+	var created_node: Node = root.get_node_or_null(NodePath(node_path))
 	for child_node in child_nodes:
 		child_names.append(String(child_node.name))
-	return _router._ok({
-		"node_path": Inspect.relative_path(node, root),
+	if created_node == null:
+		return _router._ok(_router._helpers.with_persistence({
+			"node_path": node_path,
+			"created": false,
+			"children": child_names,
+			"script_attached": false,
+			"properties_set": built["properties_set"],
+			"saved": false,
+			"hint": "The editor did not keep the composed node.",
+			"receipt": MCPReceipt.make("noop", []),
+		}, persistence))
+	var changes: Array = [
+		MCPReceipt.change(
+			node_path, "add", null,
+			{"type": created_node.get_class(), "name": String(created_node.name)}
+		),
+	]
+	for child_node in child_nodes:
+		changes.append(MCPReceipt.change(
+			Inspect.relative_path(child_node, root), "add", null,
+			{"type": child_node.get_class(), "name": String(child_node.name)}
+		))
+	for prop_name in built["properties_set"]:
+		var prop := str(prop_name)
+		var after: Variant = created_node.get(prop)
+		if not Coerce.values_equal(after, built["property_values"][prop]):
+			continue
+		changes.append(MCPReceipt.change(node_path, "set", null, after))
+	return _router._ok(_router._helpers.with_persistence({
+		"node_path": node_path,
 		"created": true,
 		"children": child_names,
 		"script_attached": not str(params.get("script_path", "")).is_empty(),
 		"properties_set": built["properties_set"],
 		"saved": _maybe_save(params),
-	})
+		"receipt": MCPReceipt.make("created", changes),
+	}, persistence))
 
 
 func _cmd_batch_create_nodes(params: Dictionary) -> Dictionary:
@@ -150,19 +184,61 @@ func _cmd_batch_create_nodes(params: Dictionary) -> Dictionary:
 			return built
 		nodes.append(built["node"])
 
-	var undo_redo := EditorInterface.get_editor_undo_redo()
-	undo_redo.create_action("Batch create %d %s" % [nodes.size(), node_type])
-	for node in nodes:
-		undo_redo.add_do_method(parent, "add_child", node)
-		undo_redo.add_do_method(node, "set_owner", root)
-		undo_redo.add_do_reference(node)
-		undo_redo.add_undo_method(parent, "remove_child", node)
-	undo_redo.commit_action()
+	# #477 (parent rule): batch-created nodes under a non-editable instanced
+	# parent are all lost on save — one verdict covers them (they share the
+	# parent); a per-node verdict would repeat the same token.
+	var persistence := _router._helpers.persistent_target(parent)
+	# Dry-run defense-in-depth (PR #545 review): the MCP layer enforces preview
+	# semantics (run_or_preview never sends this command with dry_run set), but
+	# a raw envelope carrying dry_run: true must not mutate the tree either —
+	# the batch_set_property handler honors the flag the same way.
+	if bool(params.get("dry_run", false)):
+		var planned: Array = []
+		var planned_changes: Array = []
+		for node in nodes:
+			var p := Inspect.relative_path(node, root)
+			planned.append(p)
+			planned_changes.append(MCPReceipt.change(
+				p, "add", null, {"type": node.get_class(), "name": String(node.name)}
+			))
+		return _router._ok({
+			"created": [],
+			"count": planned.size(),
+			"saved": false,
+			"dry_run": true,
+			"undoable": _router._helpers.undoable_for_count(names.size()),
+			"hint": "" if _router._helpers.undoable_for_count(names.size()) else _router._helpers.undo_threshold_hint(names.size()),
+			"receipt": MCPReceipt.make("created", planned_changes),
+		})
+	# #523: batch creates share the UndoRedo threshold — the decision + hint
+	# live on the router (one site), same honesty shape as batch_set_property.
+	var undoable := _router._helpers.undoable_for_count(names.size())
+	if not undoable:
+		for node in nodes:
+			parent.add_child(node)
+			node.set_owner(root)
+	else:
+		# #528: one shared N-child commit (one undo action for the batch).
+		_router._helpers.commit_add_children(parent, nodes, "Batch create %d %s" % [nodes.size(), node_type])
 
 	var created: Array = []
+	var changes: Array = []
 	for node in nodes:
-		created.append(Inspect.relative_path(node, root))
-	return _router._ok({"created": created, "count": created.size(), "saved": _maybe_save(params)})
+		var p := Inspect.relative_path(node, root)
+		if root.get_node_or_null(NodePath(p)) == null:
+			continue
+		created.append(p)
+		changes.append(MCPReceipt.change(
+			p, "add", null, {"type": node.get_class(), "name": String(node.name)}
+		))
+	return _router._ok(_router._helpers.with_persistence({
+		"created": created,
+		"count": created.size(),
+		"saved": _maybe_save(params),
+		"undoable": undoable,
+		"hint": "" if undoable else _router._helpers.undo_threshold_hint(names.size()),
+		"receipt": MCPReceipt.make("created" if not created.is_empty() else "noop", changes),
+	}, persistence))
 
 
 func _cmd_apply_node_edits(params: Dictionary) -> Dictionary:
@@ -176,6 +252,9 @@ func _cmd_apply_node_edits(params: Dictionary) -> Dictionary:
 	var to_apply: Array = []  # each: {node, property, value, old}
 	var edited_paths: Array = []
 	var skipped: Array = []
+	var persistence: Array = []  # #477: one verdict per edited node (#528: shared helper)
+	var verdict_nodes: Array = []
+	var verdict_paths: Array = []
 	for edit in edits:
 		var found := _router._resolve(edit.get("node_path", ""))
 		if not found["ok"]:
@@ -185,7 +264,7 @@ func _cmd_apply_node_edits(params: Dictionary) -> Dictionary:
 		var applied_any := false
 		for prop in properties:
 			var prop_name := str(prop)
-			var prop_type := _router._property_type(node, prop_name)
+			var prop_type := _router._helpers.property_type(node, prop_name)
 			if prop_type == -1:
 				skipped.append({
 					"node_path": str(edit.get("node_path")),
@@ -201,21 +280,83 @@ func _cmd_apply_node_edits(params: Dictionary) -> Dictionary:
 			})
 			applied_any = true
 		if applied_any:
-			edited_paths.append(Inspect.relative_path(node, root))
+			var node_path := Inspect.relative_path(node, root)
+			edited_paths.append(node_path)
+			# #477: each edited node gets its own verdict — one aggregate ok
+			# must never hide a target the save drops. Stamped by the shared
+			# helper (#528).
+			verdict_nodes.append(node)
+			verdict_paths.append(node_path)
+	persistence = _router._helpers.persistence_entries(verdict_nodes, verdict_paths)
+
+	# Dry-run defense-in-depth (PR #545 review): the MCP layer enforces preview
+	# semantics (run_or_preview never sends this command with dry_run set), but
+	# a raw envelope carrying dry_run: true must not mutate the tree either.
+	if bool(params.get("dry_run", false)):
+		var preview_changes: Array = []
+		var preview_changed := false
+		for item in to_apply:
+			if Coerce.values_equal(item["value"], item["old"]):
+				continue
+			preview_changed = true
+			preview_changes.append(MCPReceipt.change(
+				Inspect.relative_path(item["node"], root), "set", item["old"], item["value"]
+			))
+		return _router._ok({
+			"edited": [],
+			"skipped": skipped,
+			"count": 0,
+			"saved": false,
+			"dry_run": true,
+			"undoable": _router._helpers.undoable_for_count(to_apply.size()),
+			"hint": "" if _router._helpers.undoable_for_count(to_apply.size()) else _router._helpers.undo_threshold_hint(to_apply.size(), "applies"),
+			"persistence": persistence,
+			"receipt": MCPReceipt.make(
+				("updated" if preview_changed else "existed") if not to_apply.is_empty() else "noop",
+				preview_changes,
+			),
+		})
 
 	if not to_apply.is_empty():
-		var undo_redo := EditorInterface.get_editor_undo_redo()
-		undo_redo.create_action("Apply %d node edits" % to_apply.size())
+		# #523: per-node property edits share the UndoRedo threshold — the
+		# decision + hint live on the router (one site), same honesty shape as
+		# batch_set_property.
+		var undoable := _router._helpers.undoable_for_count(to_apply.size())
+		if not undoable:
+			for item in to_apply:
+				item["node"].set(item["property"], item["value"])
+			# #643: no UndoRedo commit here, so mark the scene dirty explicitly.
+			EditorInterface.mark_scene_as_unsaved()
+		else:
+			var undo_redo := EditorInterface.get_editor_undo_redo()
+			undo_redo.create_action("Apply %d node edits" % to_apply.size())
+			for item in to_apply:
+				undo_redo.add_do_property(item["node"], item["property"], item["value"])
+				undo_redo.add_undo_property(item["node"], item["property"], item["old"])
+			undo_redo.commit_action()
 		for item in to_apply:
-			undo_redo.add_do_property(item["node"], item["property"], item["value"])
-			undo_redo.add_undo_property(item["node"], item["property"], item["old"])
-		undo_redo.commit_action()
-		for item in to_apply:
-			_router._invalidate_prop_cache(item["node"])
+			_router._helpers.invalidate_prop_cache(item["node"])
 
+	var changes: Array = []
+	var changed := false
+	for item in to_apply:
+		var after: Variant = item["node"].get(item["property"])
+		if Coerce.values_equal(after, item["old"]):
+			continue
+		changed = true
+		changes.append(MCPReceipt.change(
+			Inspect.relative_path(item["node"], root), "set", item["old"], after
+		))
 	return _router._ok({
 		"edited": edited_paths,
 		"skipped": skipped,
 		"count": edited_paths.size(),
 		"saved": _maybe_save(params),
+		"undoable": _router._helpers.undoable_for_count(to_apply.size()),
+		"hint": "" if _router._helpers.undoable_for_count(to_apply.size()) else _router._helpers.undo_threshold_hint(to_apply.size(), "applies"),
+		"persistence": persistence,
+		"receipt": MCPReceipt.make(
+			("updated" if changed else "existed") if not to_apply.is_empty() else "noop",
+			changes,
+		),
 	})

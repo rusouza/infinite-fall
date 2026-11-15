@@ -7,7 +7,7 @@ extends RefCounted
 ## headlessly (see godot/tests/inspect_smoke.gd). All output is JSON-safe via
 ## MCPTypeCoerce. The cmd_* handlers supply the editor-provided nodes.
 
-const Coerce := preload("res://addons/godot_mcp/type_coerce.gd")
+const Coerce := preload("./type_coerce.gd")
 
 
 ## Recursive { name, type, path, script, children } for a subtree.
@@ -19,6 +19,9 @@ const Coerce := preload("res://addons/godot_mcp/type_coerce.gd")
 ## for a smaller discovery payload — { name, type, path, children } only.
 ## scene_root threads the root down the recursion; it defaults to `node` (the top
 ## call passes the root), so existing 1-3 arg callers keep working.
+## #487: instanced nodes (owner != root) carry `owner` (the instanced scene's path)
+## so agents can tell them apart from local nodes; the parent-side editable marker
+## (`editable_children: true`) rides the node whose instance is editable.
 static func serialize_tree(
 	node: Node, max_depth: int = -1, lightweight: bool = false, scene_root: Node = null
 ) -> Dictionary:
@@ -30,6 +33,22 @@ static func serialize_tree(
 	}
 	if not lightweight:
 		data["script"] = script_path(node)
+		# #487: instance metadata. A node the edited root does not own comes from
+		# another scene; the owner IS that scene's instance (null owner = unowned
+		# editor artifact, reported as null).
+		if node != root:
+			var node_owner := node.owner
+			if node_owner == null:
+				data["owner"] = null
+			elif node_owner != root:
+				var owner_path := root.get_path_to(node_owner)
+				data["owner"] = owner_path
+				if node_owner.scene_file_path.is_empty():
+					data["owner"] = owner_path
+				else:
+					data["owner"] = node_owner.scene_file_path
+				if root.is_editable_instance(node_owner):
+					data["editable_children"] = true
 	var children: Array = []
 	if max_depth != 0:
 		var child_depth: int = (max_depth - 1) if max_depth > 0 else -1
@@ -130,3 +149,37 @@ static func relative_path(node: Node, scene_root: Node) -> String:
 	if node == scene_root:
 		return "."
 	return String(scene_root.get_path_to(node))
+
+
+## A subtree snapshot for diff-based verification (issue #535): the serialize_tree
+## shape plus each node's property values. Properties are the node's script vars
+## (node_properties), plus any built-in names the caller lists in `properties`
+## (read_property semantics: absent names are omitted). Transforms (position/
+## rotation/scale) and group memberships are captured by default where the class
+## exposes them — the ticket's "groups, transforms" — so membership/transform
+## changes surface in a diff without the caller naming them. max_depth mirrors
+## serialize_tree (<0 unlimited, 0 = node only). JSON-safe via MCPTypeCoerce.
+const _TRANSFORM_PROPS := ["position", "rotation", "scale"]
+
+static func snapshot_tree(
+	node: Node, max_depth: int = -1, properties: Array = [], scene_root: Node = null
+) -> Dictionary:
+	var root: Node = scene_root if scene_root != null else node
+	var data := serialize_tree(node, max_depth, false, root)
+	var props := node_properties(node)
+	for property in properties:
+		var read := read_property(node, String(property))
+		if read["exists"]:
+			props[String(property)] = read["value"]
+	for transform_prop in _TRANSFORM_PROPS:
+		if node.get(transform_prop) != null:
+			props[transform_prop] = Coerce.to_json(node.get(transform_prop))
+	data["properties"] = props
+	data["groups"] = node_groups(node)
+	var child_data: Array = []
+	if max_depth != 0:
+		var child_depth: int = (max_depth - 1) if max_depth > 0 else -1
+		for child in node.get_children():
+			child_data.append(snapshot_tree(child, child_depth, properties, root))
+	data["children"] = child_data
+	return data

@@ -1,8 +1,8 @@
 @tool
 class_name MCPVisualShaderHandlers
 extends RefCounted
-const Coerce := preload("res://addons/godot_mcp/type_coerce.gd")
-const VisualShaderRead := preload("res://addons/godot_mcp/visual_shader_read.gd")
+const Coerce := preload("../type_coerce.gd")
+const VisualShaderRead := preload("../visual_shader_read.gd")
 ## Domain handler: visual shader node graphs (issue #107).
 ##
 ## Registered by the router on _init(). Each handler receives a params dict and
@@ -71,7 +71,10 @@ func _cmd_create_visual_shader(params: Dictionary) -> Dictionary:
 	EditorInterface.get_resource_filesystem().update_file(path)
 
 	var ur := EditorInterface.get_editor_undo_redo()
-	ur.create_action("Create visual shader")
+	ur.create_action("Create visual shader", UndoRedo.MERGE_DISABLE, _router.asset_action_context())
+	# #683: register BOTH sides so redo recreates the file after an undo removed it
+	# (a fresh create with only an undo can't be redone). Capture the saved bytes.
+	ur.add_do_method(_router, "_write_file_bytes", path, FileAccess.get_file_as_bytes(path))
 	ur.add_undo_method(_router, "_remove_file_with_uid", path)
 	ur.commit_action()
 
@@ -176,7 +179,7 @@ func _cmd_set_shader_node_param(params: Dictionary) -> Dictionary:
 		return _router._fail("VALIDATION_ERROR", "No node with id %d in shader." % node_id)
 	var node: VisualShaderNode = shader.get_node(mode, node_id)
 
-	var prop_type := _router._property_type(node, property)
+	var prop_type := _router._helpers.property_type(node, property)
 	if prop_type == -1:
 		return _router._fail("VALIDATION_ERROR", "Node has no property '%s'." % property)
 	var value: Variant = Coerce.from_json(raw_value, prop_type)

@@ -21,6 +21,11 @@ var shoot_cooldown: float = 0.0
 const SHOOT_INTERVAL: float = 0.3
 const BULLET_SPEED: float = 600.0
 
+const ENEMY_BIRD: Texture2D = preload("res://assets/imagens/enemies/bird.png")
+const ENEMY_FISH: Texture2D = preload("res://assets/imagens/enemies/fish.png")
+const ENEMY_GHOST: Texture2D = preload("res://assets/imagens/enemies/ghost.png")
+const ENEMY_FLAME: Texture2D = preload("res://assets/imagens/enemies/flame.png")
+
 
 
 var player_max_lives: int = 4
@@ -45,6 +50,8 @@ var spawner: Spawner
 var upgrade_menu: UpgradeMenu
 
 func _ready() -> void:
+	# Sprites suaves. O filtro do projeto é nearest; filhos em CanvasLayer não herdam isto.
+	texture_filter = TEXTURE_FILTER_LINEAR
 	screen_size = get_viewport_rect().size
 	
 	# Instancia componentes
@@ -590,38 +597,16 @@ func draw_lives() -> void:
 		else:
 			draw_heart(x, y, size, i < lives)
 
+func draw_enemy_sprite(tex: Texture2D, at: Vector2, size: float, face: float, tint: Color) -> void:
+	var side := size * 1.6
+	draw_set_transform(at, 0.0, Vector2(face, 1.0))
+	draw_texture_rect(tex, Rect2(-side * 0.5, -side * 0.5, side, side), false, tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func draw_flame(flame: FlameEnemy) -> void:
-	var x: float = flame.pos.x
-	var y: float = flame.pos.y
-	var size: float = flame.size
-	var flicker: float = sin(flame.flicker_time) * 0.3
-	
-	# Cor varia entre laranja e vermelho
-	var base_color: Color
-	if flame.color_shift > 0.5:
-		base_color = Color(1.0, 0.4 + flicker, 0.1, 0.8)
-	else:
-		base_color = Color(1.0, 0.6 + flicker, 0.2, 0.8)
-	
-	# Chama principal (triângulo ondulado)
-	var flame_points: PackedVector2Array = PackedVector2Array([
-		Vector2(x, y - size),
-		Vector2(x - size * 0.4 + sin(flame.flicker_time * 2) * 3, y),
-		Vector2(x - size * 0.2, y + size * 0.3),
-		Vector2(x + size * 0.2, y + size * 0.3),
-		Vector2(x + size * 0.4 + sin(flame.flicker_time * 2 + 1) * 3, y)
-	])
-	draw_polygon(flame_points, [base_color])
-	
-	# Núcleo mais claro
-	var core_color: Color = Color(1.0, 0.9, 0.5, 0.9)
-	var core_size: float = size * 0.4
-	var core_points: PackedVector2Array = PackedVector2Array([
-		Vector2(x, y - core_size),
-		Vector2(x - core_size * 0.3, y + core_size * 0.2),
-		Vector2(x + core_size * 0.3, y + core_size * 0.2)
-	])
-	draw_polygon(core_points, [core_color])
+	var tint := Color(1.0, 0.72, 0.55, 0.95) if flame.color_shift > 0.5 else Color(1.0, 1.0, 1.0, 0.95)
+	var flicker := 1.0 + sin(flame.flicker_time) * 0.08
+	draw_enemy_sprite(ENEMY_FLAME, flame.pos, flame.size * flicker, 1.0, tint)
 
 func draw_lava_zone(zone: Dictionary) -> void:
 	var zone_rect: Rect2 = Rect2(zone.x, zone.y, zone.width, zone.height)
@@ -656,33 +641,7 @@ func draw_lava_zone(zone: Dictionary) -> void:
 			draw_string(ThemeDB.fallback_font, Vector2(center_x - 15, center_y), "🔥", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.ORANGE)
 
 func draw_ghost(ghost: GhostEnemy) -> void:
-	var x: float = ghost.pos.x
-	var y: float = ghost.pos.y
-	var size: float = ghost.size
-	var alpha: float = ghost.alpha
-	
-	# Corpo (oval fantasmagórico)
-	var body_color: Color = Color(0.8, 0.8, 0.9, alpha * 0.6)
-	draw_set_transform(Vector2(x, y), 0, Vector2(1.0, 1.3))
-	draw_circle(Vector2.ZERO, size * 0.4, body_color)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	
-	# "Cauda" ondulada
-	var tail_color: Color = Color(0.7, 0.7, 0.85, alpha * 0.4)
-	var wave: float = sin(ghost.float_time * 2) * 5
-	var tail_points: PackedVector2Array = PackedVector2Array([
-		Vector2(x - size * 0.3, y + size * 0.3),
-		Vector2(x - size * 0.15 + wave, y + size * 0.6),
-		Vector2(x, y + size * 0.4),
-		Vector2(x + size * 0.15 + wave, y + size * 0.6),
-		Vector2(x + size * 0.3, y + size * 0.3)
-	])
-	draw_polygon(tail_points, [tail_color])
-	
-	# Olhos vazios
-	var eye_color: Color = Color(0.2, 0.2, 0.3, alpha)
-	draw_circle(Vector2(x - size * 0.12, y - size * 0.1), 4, eye_color)
-	draw_circle(Vector2(x + size * 0.12, y - size * 0.1), 4, eye_color)
+	draw_enemy_sprite(ENEMY_GHOST, ghost.pos, ghost.size, 1.0, Color(1.0, 1.0, 1.0, ghost.alpha))
 
 func draw_collapse_zone(zone: Dictionary) -> void:
 	var zone_rect: Rect2 = Rect2(zone.x, 0, zone.width, screen_size.y)
@@ -712,38 +671,7 @@ func draw_collapse_zone(zone: Dictionary) -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(center_x - 30, screen_size.y / 2), "⚠️", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.YELLOW)
 
 func draw_fish(fish: FishEnemy) -> void:
-	var x: float = fish.pos.x
-	var y: float = fish.pos.y
-	var size: float = fish.size
-	var tail_offset: float = sin(fish.tail_time) * size * 0.2
-	var dir: float = fish.direction
-	
-	# Corpo (oval)
-	var body_color: Color = fish.color
-	draw_set_transform(Vector2(x, y), 0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, size * 0.4, body_color)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	
-	# Cauda
-	var tail_color: Color = fish.color.darkened(0.2)
-	var tail_points: PackedVector2Array = PackedVector2Array([
-		Vector2(x - size * 0.35 * dir, y),
-		Vector2(x - size * 0.7 * dir, y - size * 0.25 + tail_offset),
-		Vector2(x - size * 0.7 * dir, y + size * 0.25 + tail_offset)
-	])
-	draw_polygon(tail_points, [tail_color])
-	
-	# Barbatana dorsal
-	var fin_points: PackedVector2Array = PackedVector2Array([
-		Vector2(x, y - size * 0.15),
-		Vector2(x - size * 0.1 * dir, y - size * 0.35),
-		Vector2(x - size * 0.2 * dir, y - size * 0.15)
-	])
-	draw_polygon(fin_points, [tail_color])
-	
-	# Olho
-	draw_circle(Vector2(x + size * 0.2 * dir, y - size * 0.05), 4, Color.WHITE)
-	draw_circle(Vector2(x + size * 0.22 * dir, y - size * 0.05), 2, Color.BLACK)
+	draw_enemy_sprite(ENEMY_FISH, fish.pos, fish.size, fish.direction, Color.WHITE)
 
 func draw_current_indicator() -> void:
 	var force: float = biome.get_current_force()
@@ -763,38 +691,4 @@ func draw_current_indicator() -> void:
 		draw_line(Vector2(ax + 15.0 * arrow_dir, arrow_y), Vector2(ax + 10.0 * arrow_dir, arrow_y + 5.0), arrow_color, 3.0)
 
 func draw_bird(bird: BirdEnemy) -> void:
-	var x: float = bird.pos.x
-	var y: float = bird.pos.y
-	var size: float = bird.size
-	var wing_offset: float = sin(bird.wing_time) * size * 0.4
-	var dir: float = bird.direction
-	
-	# Corpo (oval) - usando elipse transformada
-	var body_color: Color = Color("#475569")
-	draw_set_transform(Vector2(x, y), 0, Vector2(1.0, 0.66))
-	draw_circle(Vector2.ZERO, size * 0.45, body_color)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)  # reset transform
-	
-	# Asa (curvada) - aproximação com polígono
-	var wing_color: Color = Color("#64748b")
-	var wing_points: PackedVector2Array = PackedVector2Array([
-		Vector2(x - size * 0.1 * dir, y),
-		Vector2(x - size * 0.5 * dir, y - size * 0.3 - wing_offset),
-		Vector2(x - size * 0.3 * dir, y + size * 0.05)
-	])
-	draw_polygon(wing_points, [wing_color])
-	
-	# Bico (triângulo)
-	var beak_color: Color = Color("#f59e0b")
-	var beak_points: PackedVector2Array = PackedVector2Array([
-		Vector2(x + size * 0.45 * dir, y - 4.0),
-		Vector2(x + size * 0.65 * dir, y),
-		Vector2(x + size * 0.45 * dir, y + 4.0)
-	])
-	draw_polygon(beak_points, [beak_color])
-	
-	# Olho branco
-	draw_circle(Vector2(x + size * 0.2 * dir, y - size * 0.1), 4.0, Color.WHITE)
-	
-	# Pupila
-	draw_circle(Vector2(x + size * 0.22 * dir, y - size * 0.1), 2.0, Color.BLACK)
+	draw_enemy_sprite(ENEMY_BIRD, bird.pos, bird.size, bird.direction, Color.WHITE)

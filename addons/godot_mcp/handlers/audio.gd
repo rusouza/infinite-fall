@@ -6,7 +6,9 @@ extends RefCounted
 ## Registered by the router on _init().  Each handler receives params dict and
 ## returns a response body (without id) via the router's _ok / _fail builders.
 
-const AudioBusCapture := preload("res://addons/godot_mcp/audio_bus_capture.gd")
+const Coerce := preload("../type_coerce.gd")
+
+const AudioBusCapture := preload("../audio_bus_capture.gd")
 
 var _router: MCPCommandRouter
 
@@ -46,9 +48,14 @@ func _cmd_add_audio_player(params: Dictionary) -> Dictionary:
 		if not (stream is AudioStream):
 			return _router._fail("VALIDATION_ERROR", "'%s' is not an AudioStream." % stream_path)
 		player.set("stream", stream)
-	_router._apply_props(player, params.get("properties", {}))
-	var path := _router._commit_add_child(parent, player, "Add %s" % player.name)
-	return _router._ok({"node_path": path, "player_type": player_type, "created": true})
+	_router._helpers.apply_props(player, params.get("properties", {}))
+	# #477 (parent rule): an audio player under an instanced child is lost on save.
+	var committed := _router._helpers.commit_add_child_with_persistence(parent, player, "Add %s" % player.name)
+	return _router._ok(_router._helpers.with_persistence({
+		"node_path": committed["path"],
+		"player_type": player_type,
+		"created": true,
+	}, committed["persistence"]))
 
 
 
@@ -58,10 +65,19 @@ func _cmd_get_audio_bus_layout(_params: Dictionary) -> Dictionary:
 		var effects: Array = []
 		for e in AudioServer.get_bus_effect_count(i):
 			var effect := AudioServer.get_bus_effect(i, e)
+			# #427: echo the effect's exported property values — add_bus_effect
+			# accepts them, so the layout read must verify them back.
+			var properties: Dictionary = {}
+			if effect != null:
+				for entry in effect.get_property_list():
+					if entry.get("usage", 0) & PROPERTY_USAGE_EDITOR:
+						var prop := str(entry["name"])
+						properties[prop] = Coerce.to_json(effect.get(prop))
 			effects.append({
 				"index": e,
 				"type": effect.get_class() if effect != null else "",
 				"enabled": AudioServer.is_bus_effect_enabled(i, e),
+				"properties": properties,
 			})
 		buses.append({
 			"index": i,
@@ -108,7 +124,7 @@ func _cmd_add_audio_bus_effect(params: Dictionary) -> Dictionary:
 			effect_obj.free()
 		return _router._fail("VALIDATION_ERROR", "'%s' is not an AudioEffect." % effect_type)
 	var effect: AudioEffect = effect_obj
-	_router._apply_props(effect, params.get("properties", {}))
+	_router._helpers.apply_props(effect, params.get("properties", {}))
 	var effect_index := AudioServer.get_bus_effect_count(bus_index)  # appended position
 	var ur := EditorInterface.get_editor_undo_redo()
 	ur.create_action("Add %s to bus %d" % [effect_type, bus_index])

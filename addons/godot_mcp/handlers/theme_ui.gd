@@ -1,8 +1,8 @@
 @tool
 class_name MCPThemeUIHandlers
 extends RefCounted
-const Coerce := preload("res://addons/godot_mcp/type_coerce.gd")
-const ThemeRead := preload("res://addons/godot_mcp/theme_read.gd")
+const Coerce := preload("../type_coerce.gd")
+const ThemeRead := preload("../theme_read.gd")
 ## Domain handler: theme ui.
 ##
 ## Registered by the router on _init().  Each handler receives params dict and
@@ -51,7 +51,7 @@ func _cmd_create_theme(params: Dictionary) -> Dictionary:
 	if prev_theme != null:  # keep the prior theme alive for undo
 		ur.add_undo_reference(prev_theme)
 	ur.commit_action()
-	return _router._ok({"node_path": str(params.get("node_path")), "theme_path": save_path, "created": true})
+	return _router._ok(_router._helpers.with_persistence({"node_path": str(params.get("node_path")), "theme_path": save_path, "created": true}, _router._helpers.persistent_target(node)))
 
 
 
@@ -71,7 +71,7 @@ func _cmd_set_theme_color(params: Dictionary) -> Dictionary:
 	ur.add_do_method(node, "add_theme_color_override", name, color)
 	ur.add_undo_method(self, "_restore_theme_color", node, name, had, prev)
 	ur.commit_action()
-	return _router._ok({"node_path": str(params.get("node_path")), "name": name})
+	return _router._ok(_router._helpers.with_persistence({"node_path": str(params.get("node_path")), "name": name}, _router._helpers.persistent_target(node)))
 
 
 
@@ -93,7 +93,7 @@ func _cmd_set_theme_font_size(params: Dictionary) -> Dictionary:
 	ur.add_do_method(node, "add_theme_font_size_override", name, size)
 	ur.add_undo_method(self, "_restore_theme_font_size", node, name, had, prev)
 	ur.commit_action()
-	return _router._ok({"node_path": str(params.get("node_path")), "name": name, "size": size})
+	return _router._ok(_router._helpers.with_persistence({"node_path": str(params.get("node_path")), "name": name, "size": size}, _router._helpers.persistent_target(node)))
 
 
 
@@ -114,7 +114,7 @@ func _cmd_set_theme_stylebox(params: Dictionary) -> Dictionary:
 			sb_obj.free()
 		return _router._fail("VALIDATION_ERROR", "'%s' is not a StyleBox." % stylebox_type)
 	var stylebox: StyleBox = sb_obj
-	_router._apply_props(stylebox, params.get("properties", {}))
+	_router._helpers.apply_props(stylebox, params.get("properties", {}))
 	var had := node.has_theme_stylebox_override(name)
 	var prev: StyleBox = node.get_theme_stylebox(name) if had else null
 	var ur := EditorInterface.get_editor_undo_redo()
@@ -125,11 +125,11 @@ func _cmd_set_theme_stylebox(params: Dictionary) -> Dictionary:
 	if prev != null:  # keep the prior override StyleBox alive for undo
 		ur.add_undo_reference(prev)
 	ur.commit_action()
-	return _router._ok({
+	return _router._ok(_router._helpers.with_persistence({
 		"node_path": str(params.get("node_path")),
 		"name": name,
 		"stylebox_type": stylebox_type,
-	})
+	}, _router._helpers.persistent_target(node)))
 
 
 ## Read a Control's per-node theme overrides — colors / font_sizes / styleboxes (issue
