@@ -49,6 +49,10 @@ var spawner: Spawner
 @onready var biome: Biome = $biome
 var upgrade_menu: UpgradeMenu
 
+# Gancho do modo 3D. No 2D os dois ficam no padrão e este caminho não roda.
+var render_world_2d: bool = true
+var aim_screen_provider: Callable = Callable()
+
 func _ready() -> void:
 	# Sprites suaves. O filtro do projeto é nearest; filhos em CanvasLayer não herdam isto.
 	texture_filter = TEXTURE_FILTER_LINEAR
@@ -97,6 +101,8 @@ func _ready() -> void:
 	
 	# Posiciona player no centro da área de jogo
 	player.setup(game_area)
+	if not render_world_2d:
+		player.visible = false
 
 func _on_biome_changed(biome_name: String) -> void:
 	RenderingServer.set_default_clear_color(biome.get_background_color())
@@ -124,7 +130,7 @@ func _process(delta: float) -> void:
 	# Disparo de bala
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and shoot_cooldown <= 0.0:
 		var player_center: Vector2 = player.position + Vector2(player.SIZE / 2.0, player.SIZE / 2.0)
-		var aim_dir: Vector2 = (get_global_mouse_position() - player_center).normalized()
+		var aim_dir: Vector2 = (get_aim_screen_position() - player_center).normalized()
 		
 		if weapon_projectile_count == 1:
 			bullets.append({
@@ -399,7 +405,40 @@ func reset_game() -> void:
 	
 	hud.hide_game_over()
 
+func get_aim_screen_position() -> Vector2:
+	if aim_screen_provider.is_valid():
+		return aim_screen_provider.call()
+	return get_global_mouse_position()
+
+func _draw_screen_overlay() -> void:
+	draw_lives()
+	if biome_shift_cooldown_timer > 0.0:
+		var cooldown_text: String = "BIOMA:\n%ds" % int(ceil(biome_shift_cooldown_timer))
+		draw_string(ThemeDB.fallback_font, Vector2(40, 120), cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.RED)
+	else:
+		draw_string(ThemeDB.fallback_font, Vector2(40, 120), "BIOMA:\nPRONTO [ESPAÇO]", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.GREEN)
+	hud.update_score_label(score_manager.get_total_score())
+	hud.update_timer_label(int(score_manager.elapsed))
+	if player.controls_swapped:
+		draw_string(ThemeDB.fallback_font, Vector2(screen_size.x / 2.0 - 80, 92), "INVERTIDO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.YELLOW)
+	if score_manager.low_mult_active:
+		var rem: float = ceil(score_manager.low_mult_end_time - score_manager.elapsed)
+		draw_string(ThemeDB.fallback_font, Vector2(screen_size.x / 2.0 - 100, 122), "SCORE LENTO! %ds" % rem, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.YELLOW)
+	if game_over:
+		draw_rect(Rect2(0, 0, screen_size.x, screen_size.y), Color(0, 0, 0, 0.7))
+		hud.update_distancia_total_label(score_manager.fall_distance)
+	var xp_bar_h: float = 12.0
+	var xp_bar_y: float = game_area.position.y
+	draw_rect(Rect2(game_area.position.x, xp_bar_y, game_area.size.x, xp_bar_h), Color("#1e293b"))
+	var fill_pct: float = clamp(float(score_manager.xp) / float(score_manager.xp_needed), 0.0, 1.0)
+	draw_rect(Rect2(game_area.position.x, xp_bar_y, game_area.size.x * fill_pct, xp_bar_h), Color("#06b6d4"))
+	var lvl_text: String = "LVL %d" % score_manager.level
+	draw_string(ThemeDB.fallback_font, Vector2(game_area.position.x + 10.0, xp_bar_y + 10.0), lvl_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+
 func _draw() -> void:
+	if not render_world_2d:
+		_draw_screen_overlay()
+		return
 	# Fundo da área de jogo
 	if biome.current_biome == biome.BiomeType.SKY:
 		draw_sky_gradient()
@@ -474,7 +513,7 @@ func _draw() -> void:
 	# Desenha a linha de mira verde
 	if not game_over:
 		var player_center: Vector2 = player.position + Vector2(player.SIZE / 2.0, player.SIZE / 2.0)
-		var aim_dir: Vector2 = (get_global_mouse_position() - player_center).normalized()
+		var aim_dir: Vector2 = (get_aim_screen_position() - player_center).normalized()
 		draw_line(player_center, player_center + aim_dir * 50.0, Color.GREEN, 3.0)
 	
 	# Bordas
