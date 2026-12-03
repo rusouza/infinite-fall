@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://drqosp7olfqt5" path="res://scripts/menu.gd" id="1_yqeox"]
 [ext_resource type="Texture2D" uid="uid://couq5jsm0yt85" path="res://assets/imagens/menu.jpg" id="2_vjb58"]
+[ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="3_titlefont"]
+[ext_resource type="FontFile" path="res://assets/fonts/PixelifySans[wght].ttf" id="4_buttonfont"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_con2f"]
 texture = ExtResource("2_vjb58")
@@ -39,60 +41,9 @@ corner_radius_bottom_left = 16
 shadow_size = 5
 shadow_offset = Vector2(0, 3.41)
 
-[sub_resource type="FontFile" id="FontFile_vjb58"]
-cache/0/variation_coordinates = {}
-cache/0/face_index = 0
-cache/0/embolden = 0.0
-cache/0/transform = Transform2D(1, 0, 0, 1, 0, 0)
-cache/0/spacing_top = 0
-cache/0/spacing_bottom = 0
-cache/0/spacing_space = 0
-cache/0/spacing_glyph = 0
-cache/0/baseline_offset = 0.0
-cache/0/16/0/ascent = 0.0
-cache/0/16/0/descent = 0.0
-cache/0/16/0/underline_position = 0.0
-cache/0/16/0/underline_thickness = 0.0
-cache/0/16/0/scale = 1.0
-cache/0/36/0/ascent = 0.0
-cache/0/36/0/descent = 0.0
-cache/0/36/0/underline_position = 0.0
-cache/0/36/0/underline_thickness = 0.0
-cache/0/36/0/scale = 1.0
-cache/0/37/0/ascent = 0.0
-cache/0/37/0/descent = 0.0
-cache/0/37/0/underline_position = 0.0
-cache/0/37/0/underline_thickness = 0.0
-cache/0/37/0/scale = 1.0
-cache/0/38/0/ascent = 0.0
-cache/0/38/0/descent = 0.0
-cache/0/38/0/underline_position = 0.0
-cache/0/38/0/underline_thickness = 0.0
-cache/0/38/0/scale = 1.0
-cache/0/39/0/ascent = 0.0
-cache/0/39/0/descent = 0.0
-cache/0/39/0/underline_position = 0.0
-cache/0/39/0/underline_thickness = 0.0
-cache/0/39/0/scale = 1.0
-cache/0/40/0/ascent = 0.0
-cache/0/40/0/descent = 0.0
-cache/0/40/0/underline_position = 0.0
-cache/0/40/0/underline_thickness = 0.0
-cache/0/40/0/scale = 1.0
-cache/0/41/0/ascent = 0.0
-cache/0/41/0/descent = 0.0
-cache/0/41/0/underline_position = 0.0
-cache/0/41/0/underline_thickness = 0.0
-cache/0/41/0/scale = 1.0
-cache/0/42/0/ascent = 0.0
-cache/0/42/0/descent = 0.0
-cache/0/42/0/underline_position = 0.0
-cache/0/42/0/underline_thickness = 0.0
-cache/0/42/0/scale = 1.0
-
 [sub_resource type="LabelSettings" id="LabelSettings_con2f"]
-font = SubResource("FontFile_vjb58")
-font_size = 42
+font = ExtResource("3_titlefont")
+font_size = 36
 shadow_size = 4
 shadow_color = Color(0, 0, 0, 1)
 
@@ -140,6 +91,8 @@ layout_mode = 2
 [node name="play" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1621789071]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
@@ -153,6 +106,8 @@ text = "PLAY 2D"
 [node name="play_3d" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1903847562]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
@@ -166,6 +121,8 @@ text = "PLAY 3D"
 [node name="Leaderboard" type="Button" parent="MarginContainer/VBoxContainer" unique_id=382684576]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
@@ -179,6 +136,8 @@ text = "LEADERBOARD"
 [node name="opcao" type="Button" parent="MarginContainer/VBoxContainer" unique_id=2040975764]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
@@ -192,6 +151,8 @@ text = "CONFIGURAÇÕES"
 [node name="sair" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1246639086]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
@@ -207,12 +168,12 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -90.0
-offset_top = 183.0
-offset_right = 91.0
-offset_bottom = 232.0
+offset_left = -180.0
+offset_top = 140.0
+offset_right = 180.0
+offset_bottom = 210.0
 grow_horizontal = 2
-text = "Infinite Falll"
+text = "Infinite Fall"
 label_settings = SubResource("LabelSettings_con2f")
 
 [connection signal="pressed" from="MarginContainer/VBoxContainer/play" to="." method="_on_play_pressed"]
