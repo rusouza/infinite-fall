@@ -3,15 +3,28 @@ extends Node2D
 var external_force: float = 0.0  # força externa (corrente, vento)
 
 const SIZE = 30
+# PNG quadrado com o corpo em faixa estreita. 2.2 deixa o corpo um pouco maior que o hitbox.
+const VISUAL_SIDE := SIZE * 2.2
+const SPRITE: Texture2D = preload("res://assets/imagens/player.png")
+
 var game_area: Rect2
 var controls_swapped: bool = false
 var swap_end_time: float = 0.0
 var is_ready: bool = false
 var hit_flash_time: float = 0.0
 var is_flashing: bool = false
+var facing: float = 1.0
+var _flash_mat: ShaderMaterial
 
 func set_external_force(force: float):
 	external_force = force
+
+func _ready() -> void:
+	var shader := Shader.new()
+	shader.code = "shader_type canvas_item;\nuniform float flash = 0.0;\nvoid fragment() {\n\tvec4 tex = texture(TEXTURE, UV);\n\tCOLOR = vec4(mix(tex.rgb, vec3(1.0), flash), tex.a);\n}\n"
+	_flash_mat = ShaderMaterial.new()
+	_flash_mat.shader = shader
+	material = _flash_mat
 
 func setup(area: Rect2):
 	game_area = area
@@ -26,14 +39,18 @@ func _process(delta):
 	if not is_ready:
 		return
 		
-	var delta_x = 0.0
+	var input_x := 0.0
 	if Input.is_action_pressed("ui_left"):
-		delta_x += 6.0 if controls_swapped else -6.0
+		input_x += 6.0 if controls_swapped else -6.0
 	if Input.is_action_pressed("ui_right"):
-		delta_x += -6.0 if controls_swapped else 6.0
+		input_x += -6.0 if controls_swapped else 6.0
+	if input_x < 0.0:
+		facing = -1.0
+	elif input_x > 0.0:
+		facing = 1.0
 	
-	# Aplica força externa (corrente/vento)
-	delta_x += external_force
+	# Vento empurra, mas não vira o sprite.
+	var delta_x := input_x + external_force
 	
 	var min_x = game_area.position.x
 	var max_x = game_area.position.x + game_area.size.x - SIZE
@@ -44,6 +61,8 @@ func _process(delta):
 		hit_flash_time -= delta
 		if hit_flash_time <= 0:
 			is_flashing = false
+	var flash_on := is_flashing and int(hit_flash_time * 10) % 2 == 0
+	_flash_mat.set_shader_parameter("flash", 1.0 if flash_on else 0.0)
 		
 	queue_redraw()
 
@@ -51,11 +70,11 @@ func show_hit_effect():
 	is_flashing = true
 	hit_flash_time = 0.5
 
-func _draw():
-	var color = Color.RED
-	if is_flashing and int(hit_flash_time * 10) % 2 == 0:
-		color = Color.WHITE
-	draw_rect(Rect2(0, 0, SIZE, SIZE), color)
+func _draw() -> void:
+	var center := Vector2(SIZE * 0.5, SIZE * 0.5)
+	draw_set_transform(center, 0.0, Vector2(facing, 1.0))
+	draw_texture_rect(SPRITE, Rect2(-VISUAL_SIDE * 0.5, -VISUAL_SIDE * 0.5, VISUAL_SIDE, VISUAL_SIDE), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func get_rect() -> Rect2:
 	return Rect2(position, Vector2(SIZE, SIZE))

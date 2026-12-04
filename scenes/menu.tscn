@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://nhmk14pkqty2"]
 
 [ext_resource type="Script" uid="uid://drqosp7olfqt5" path="res://scripts/menu.gd" id="1_yqeox"]
+[ext_resource type="Script" path="res://scripts/settings.gd" id="2_settings"]
 [ext_resource type="Texture2D" uid="uid://couq5jsm0yt85" path="res://assets/imagens/menu.jpg" id="2_vjb58"]
 [ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="3_titlefont"]
 [ext_resource type="FontFile" path="res://assets/fonts/PixelifySans[wght].ttf" id="4_buttonfont"]
@@ -10,42 +11,72 @@ texture = ExtResource("2_vjb58")
 modulate_color = Color(0.5803922, 0.5803922, 0.5803922, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4h3mk"]
+content_margin_bottom = 6.0
 corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
-shadow_size = 5
-shadow_offset = Vector2(0, 3.41)
+expand_margin_bottom = -6.0
+shadow_size = 1
+shadow_offset = Vector2(0, 5)
+shadow_color = Color(0, 0, 0, 0.55)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yqeox"]
+content_margin_top = 6.0
+bg_color = Color(0.5, 0.5, 0.5, 1)
 corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
-shadow_size = 5
-shadow_offset = Vector2(0, 3.41)
+expand_margin_top = -6.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vjb58"]
+content_margin_bottom = 6.0
 corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
-shadow_size = 5
-shadow_offset = Vector2(0, 3.41)
+expand_margin_bottom = -6.0
+shadow_size = 1
+shadow_offset = Vector2(0, 5)
+shadow_color = Color(0, 0, 0, 0.55)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_con2f"]
+content_margin_bottom = 6.0
 corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
-shadow_size = 5
-shadow_offset = Vector2(0, 3.41)
+expand_margin_bottom = -6.0
+shadow_size = 1
+shadow_offset = Vector2(0, 5)
+shadow_color = Color(0, 0, 0, 0.55)
 
 [sub_resource type="LabelSettings" id="LabelSettings_con2f"]
 font = ExtResource("3_titlefont")
 font_size = 36
 shadow_size = 4
 shadow_color = Color(0, 0, 0, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_window"]
+font = ExtResource("3_titlefont")
+font_size = 22
+shadow_size = 4
+shadow_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_window"]
+bg_color = Color(0.101961, 0.101961, 0.141176, 0.96)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 1, 1, 0.9)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_size = 12
+shadow_color = Color(0, 0, 0, 0.5)
 
 [node name="Menu" type="Control" unique_id=1622856109]
 layout_mode = 3
@@ -176,6 +207,95 @@ grow_horizontal = 2
 text = "Infinite Fall"
 label_settings = SubResource("LabelSettings_con2f")
 
+[node name="SettingsWindow" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_settings")
+
+[node name="Dimmer" type="ColorRect" parent="SettingsWindow"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Window" type="Panel" parent="SettingsWindow"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -220.0
+offset_right = 320.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_window")
+
+[node name="MarginContainer" type="MarginContainer" parent="SettingsWindow/Window"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SettingsWindow/Window/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="SettingsWindow/Window/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "CONFIGURAÇÕES"
+label_settings = SubResource("LabelSettings_window")
+horizontal_alignment = 1
+
+[node name="Fullscreen" type="CheckButton" parent="SettingsWindow/Window/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
+theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
+theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
+theme_override_styles/focus = SubResource("StyleBoxFlat_con2f")
+text = "TELA CHEIA"
+
+[node name="Back" type="Button" parent="SettingsWindow/Window/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
+theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
+theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
+theme_override_styles/focus = SubResource("StyleBoxFlat_con2f")
+text = "VOLTAR"
+
 [connection signal="pressed" from="MarginContainer/VBoxContainer/play" to="." method="_on_play_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/play_3d" to="." method="_on_play_3d_pressed"]
+[connection signal="pressed" from="MarginContainer/VBoxContainer/opcao" to="." method="_on_opcao_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/sair" to="." method="_on_sair_pressed"]
+[connection signal="toggled" from="SettingsWindow/Window/MarginContainer/VBoxContainer/Fullscreen" to="SettingsWindow" method="_on_fullscreen_toggled"]
+[connection signal="pressed" from="SettingsWindow/Window/MarginContainer/VBoxContainer/Back" to="SettingsWindow" method="_on_back_pressed"]

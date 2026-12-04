@@ -61,14 +61,24 @@ func _build_card_rects() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible_menu:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var click_pos: Vector2 = event.position
-		for i in range(card_rects.size()):
-			if card_rects[i].has_point(click_pos):
-				hide_menu()
-				upgrade_chosen.emit(options[i])
-				get_viewport().set_input_as_handled()
-				break
+	var click_pos: Vector2
+	var is_press: bool = false
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		is_press = mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT
+		click_pos = mouse_event.position
+	elif event is InputEventScreenTouch:
+		var touch_event := event as InputEventScreenTouch
+		is_press = touch_event.pressed
+		click_pos = touch_event.position
+	if not is_press:
+		return
+	for i in range(card_rects.size()):
+		if card_rects[i].has_point(click_pos):
+			hide_menu()
+			upgrade_chosen.emit(options[i])
+			get_viewport().set_input_as_handled()
+			break
 
 func _draw() -> void:
 	if not visible_menu:

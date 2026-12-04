@@ -98,6 +98,8 @@ func _ready() -> void:
 	# Obtém referência ao UpgradeMenu que está dentro do HUD
 	upgrade_menu = hud.get_node("UpgradeMenu") as UpgradeMenu
 	upgrade_menu.upgrade_chosen.connect(_on_upgrade_chosen)
+	# Analógico só no export mobile. No PC o clique não pode virar movimento.
+	hud.set_touch_joystick_enabled(OS.has_feature("mobile"))
 	
 	# Posiciona player no centro da área de jogo
 	player.setup(game_area)
@@ -127,10 +129,10 @@ func _process(delta: float) -> void:
 	biome_shift_cooldown_timer -= delta
 	shoot_cooldown -= delta
 	
-	# Disparo de bala
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and shoot_cooldown <= 0.0:
+	# Disparo automático. No PC a mira segue o mouse. No mobile, o inimigo mais próximo.
+	if shoot_cooldown <= 0.0:
 		var player_center: Vector2 = player.position + Vector2(player.SIZE / 2.0, player.SIZE / 2.0)
-		var aim_dir: Vector2 = (get_aim_screen_position() - player_center).normalized()
+		var aim_dir: Vector2 = _aim_direction(player_center)
 		
 		if weapon_projectile_count == 1:
 			bullets.append({
@@ -410,6 +412,49 @@ func get_aim_screen_position() -> Vector2:
 		return aim_screen_provider.call()
 	return get_global_mouse_position()
 
+func _current_enemies() -> Array:
+	match biome.current_biome:
+		biome.BiomeType.SKY:
+			return biome.get_birds()
+		biome.BiomeType.OCEANO:
+			return biome.get_fishes()
+		biome.BiomeType.RUINS:
+			return biome.get_ghosts()
+		biome.BiomeType.HELL:
+			return biome.get_flames()
+	return []
+
+func _aim_direction(player_center: Vector2) -> Vector2:
+	if not OS.has_feature("mobile"):
+		var aim_delta: Vector2 = get_aim_screen_position() - player_center
+		if aim_delta.length_squared() > 1.0:
+			return aim_delta.normalized()
+		return Vector2.DOWN
+	return _nearest_enemy_direction(player_center)
+
+func _nearest_enemy_direction(from: Vector2) -> Vector2:
+	var best_inside := Vector2.ZERO
+	var best_inside_dist := INF
+	var best_any := Vector2.ZERO
+	var best_any_dist := INF
+	for enemy_variant in _current_enemies():
+		var enemy: EnemyBase = enemy_variant
+		var to_enemy: Vector2 = enemy.pos - from
+		var dist: float = to_enemy.length_squared()
+		if dist <= 1.0:
+			continue
+		if dist < best_any_dist:
+			best_any_dist = dist
+			best_any = to_enemy
+		if game_area.has_point(enemy.pos) and dist < best_inside_dist:
+			best_inside_dist = dist
+			best_inside = to_enemy
+	if best_inside_dist < INF:
+		return best_inside.normalized()
+	if best_any_dist < INF:
+		return best_any.normalized()
+	return Vector2.DOWN
+
 func _draw_screen_overlay() -> void:
 	draw_lives()
 	if biome_shift_cooldown_timer > 0.0:
@@ -513,7 +558,7 @@ func _draw() -> void:
 	# Desenha a linha de mira verde
 	if not game_over:
 		var player_center: Vector2 = player.position + Vector2(player.SIZE / 2.0, player.SIZE / 2.0)
-		var aim_dir: Vector2 = (get_aim_screen_position() - player_center).normalized()
+		var aim_dir: Vector2 = _aim_direction(player_center)
 		draw_line(player_center, player_center + aim_dir * 50.0, Color.GREEN, 3.0)
 	
 	# Bordas

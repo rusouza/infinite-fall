@@ -24,6 +24,7 @@ var screen_size: Vector2
 
 var best_score: int = 0
 var best_distance: float = 0.0
+var _touch_joystick_enabled: bool = false
 
 signal restart_game
 signal exit_menu
@@ -34,6 +35,19 @@ func _ready() -> void:
 	game_over_panel.hide()
 	biome_notification.visible = false
 	damage_notification.visible = false
+
+func set_touch_joystick_enabled(enabled: bool) -> void:
+	_touch_joystick_enabled = enabled
+	_apply_touch_joystick(enabled)
+
+func _apply_touch_joystick(want_visible: bool) -> void:
+	if virtual_joystick == null:
+		return
+	var show_stick := want_visible and _touch_joystick_enabled
+	virtual_joystick.visible = show_stick
+	virtual_joystick.set_process_input(show_stick)
+	if not show_stick:
+		virtual_joystick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func load_best_scores():
 	var config = ConfigFile.new()
@@ -93,7 +107,7 @@ func update_best_score_label(number: int):
 	
 func hide_game_over():
 	game_over_panel.hide()
-	virtual_joystick.show()
+	_apply_touch_joystick(true)
 
 func show_game_over(score: int, distance: float, time: float):
 	var new_record_score = false
@@ -128,7 +142,7 @@ func show_game_over(score: int, distance: float, time: float):
 		play_new_record_animation(new_record_score, new_record_distance)
 	
 	game_over_panel.show()
-	virtual_joystick.hide()
+	_apply_touch_joystick(false)
 
 func spawn_confetti():
 	var particles = CPUParticles2D.new()
