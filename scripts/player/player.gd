@@ -5,7 +5,7 @@ var external_force: float = 0.0  # força externa (corrente, vento)
 const SIZE = 30
 # PNG quadrado com o corpo em faixa estreita. 2.2 deixa o corpo um pouco maior que o hitbox.
 const VISUAL_SIDE := SIZE * 2.2
-const SPRITE: Texture2D = preload("res://assets/imagens/player.png")
+const SPRITE: Texture2D = preload("res://assets/sprites/player/player.png")
 
 var game_area: Rect2
 var controls_swapped: bool = false

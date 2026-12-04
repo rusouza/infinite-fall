@@ -1,10 +1,10 @@
 [gd_scene load_steps=6 format=3 uid="uid://c8vu4dp10mxrb"]
 
-[ext_resource type="Script" uid="uid://cy0gtbk3fif55" path="res://scripts/world.gd" id="1_nnsk1"]
-[ext_resource type="PackedScene" uid="uid://dt6eyemewhe3d" path="res://scenes/hud.tscn" id="2_4wyf3"]
-[ext_resource type="PackedScene" uid="uid://bpm3wnku0f5dn" path="res://scenes/player.tscn" id="2_rwgxs"]
+[ext_resource type="Script" uid="uid://cy0gtbk3fif55" path="res://scripts/gameplay/world.gd" id="1_nnsk1"]
+[ext_resource type="PackedScene" uid="uid://dt6eyemewhe3d" path="res://scenes/ui/hud.tscn" id="2_4wyf3"]
+[ext_resource type="PackedScene" uid="uid://bpm3wnku0f5dn" path="res://scenes/player/player.tscn" id="2_rwgxs"]
 [ext_resource type="PackedScene" uid="uid://dmr0fcamx7t56" path="res://addons/virtual_joystick/virtual_joystick_scene.tscn" id="3_k0juu"]
-[ext_resource type="Script" uid="uid://bt2uord0sob5x" path="res://scripts/biome.gd" id="5_71j4m"]
+[ext_resource type="Script" uid="uid://bt2uord0sob5x" path="res://scripts/gameplay/biome.gd" id="5_71j4m"]
 
 [node name="World" type="Node2D"]
 script = ExtResource("1_nnsk1")

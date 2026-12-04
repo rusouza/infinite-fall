@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn14hpi077i2a"
-path="res://.godot/imported/fish.png-31fdf69b96421e0e82479a180340a365.ctex"
+uid="uid://c01lep48cyq3t"
+path="res://.godot/imported/ghost.png-018828f86dd3b3613b6550fbce27cd08.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/imagens/enemies/fish.png"
-dest_files=["res://.godot/imported/fish.png-31fdf69b96421e0e82479a180340a365.ctex"]
+source_file="res://assets/sprites/enemies/ghost.png"
+dest_files=["res://.godot/imported/ghost.png-018828f86dd3b3613b6550fbce27cd08.ctex"]
 
 [params]
 

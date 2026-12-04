@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5wfhv7sxira2"
-path="res://.godot/imported/flame.png-8f6c47502b4c60aea752792a5407de3c.ctex"
+uid="uid://dggmdpjoe02cm"
+path="res://.godot/imported/bird.png-db166892360c9fc42615b315d9f16a0c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/imagens/enemies/flame.png"
-dest_files=["res://.godot/imported/flame.png-8f6c47502b4c60aea752792a5407de3c.ctex"]
+source_file="res://assets/sprites/enemies/bird.png"
+dest_files=["res://.godot/imported/bird.png-db166892360c9fc42615b315d9f16a0c.ctex"]
 
 [params]
 

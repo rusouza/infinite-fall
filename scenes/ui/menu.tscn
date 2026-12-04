@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://nhmk14pkqty2"]
 
-[ext_resource type="Script" uid="uid://drqosp7olfqt5" path="res://scripts/menu.gd" id="1_yqeox"]
-[ext_resource type="Script" path="res://scripts/settings.gd" id="2_settings"]
-[ext_resource type="Texture2D" uid="uid://couq5jsm0yt85" path="res://assets/imagens/menu.jpg" id="2_vjb58"]
+[ext_resource type="Script" uid="uid://drqosp7olfqt5" path="res://scripts/ui/menu.gd" id="1_yqeox"]
+[ext_resource type="Script" path="res://scripts/ui/settings.gd" id="2_settings"]
+[ext_resource type="Texture2D" uid="uid://couq5jsm0yt85" path="res://assets/sprites/ui/menu.jpg" id="2_vjb58"]
 [ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="3_titlefont"]
 [ext_resource type="FontFile" path="res://assets/fonts/PixelifySans[wght].ttf" id="4_buttonfont"]
 

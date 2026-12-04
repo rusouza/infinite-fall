@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://couq5jsm0yt85"
-path="res://.godot/imported/menu.jpg-74df3381fe677828e27eec9051c1ffb1.ctex"
+uid="uid://b5wfhv7sxira2"
+path="res://.godot/imported/flame.png-8f6c47502b4c60aea752792a5407de3c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/imagens/menu.jpg"
-dest_files=["res://.godot/imported/menu.jpg-74df3381fe677828e27eec9051c1ffb1.ctex"]
+source_file="res://assets/sprites/enemies/flame.png"
+dest_files=["res://.godot/imported/flame.png-8f6c47502b4c60aea752792a5407de3c.ctex"]
 
 [params]
 

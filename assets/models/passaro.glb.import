@@ -8,7 +8,7 @@ path="res://.godot/imported/passaro.glb-e48cc5d4a0a4637eb189bf38c7d51022.scn"
 
 [deps]
 
-source_file="res://assets/modelos3d/passaro.glb"
+source_file="res://assets/models/passaro.glb"
 dest_files=["res://.godot/imported/passaro.glb-e48cc5d4a0a4637eb189bf38c7d51022.scn"]
 
 [params]

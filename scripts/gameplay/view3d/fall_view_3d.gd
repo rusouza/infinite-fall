@@ -8,7 +8,7 @@ const CAMERA_POS := Vector3(0.7, 0.0, 10.0)
 const LOOK_AT := Vector3(0, 0, 0)
 const CAMERA_FOV := 36.0
 const PLANE_Z := 0.0
-const BIRD_SCENE := preload("res://assets/modelos3d/passaro.glb")
+const BIRD_SCENE := preload("res://assets/models/passaro.glb")
 # Maior eixo do passaro.glb. O sprite 2D ocupa size * 1.6 px.
 const BIRD_LENGTH := 1.11
 

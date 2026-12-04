@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dggmdpjoe02cm"
-path="res://.godot/imported/bird.png-db166892360c9fc42615b315d9f16a0c.ctex"
+uid="uid://cn14hpi077i2a"
+path="res://.godot/imported/fish.png-31fdf69b96421e0e82479a180340a365.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/imagens/enemies/bird.png"
-dest_files=["res://.godot/imported/bird.png-db166892360c9fc42615b315d9f16a0c.ctex"]
+source_file="res://assets/sprites/enemies/fish.png"
+dest_files=["res://.godot/imported/fish.png-31fdf69b96421e0e82479a180340a365.ctex"]
 
 [params]
 

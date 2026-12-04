@@ -21,10 +21,10 @@ var shoot_cooldown: float = 0.0
 const SHOOT_INTERVAL: float = 0.3
 const BULLET_SPEED: float = 600.0
 
-const ENEMY_BIRD: Texture2D = preload("res://assets/imagens/enemies/bird.png")
-const ENEMY_FISH: Texture2D = preload("res://assets/imagens/enemies/fish.png")
-const ENEMY_GHOST: Texture2D = preload("res://assets/imagens/enemies/ghost.png")
-const ENEMY_FLAME: Texture2D = preload("res://assets/imagens/enemies/flame.png")
+const ENEMY_BIRD: Texture2D = preload("res://assets/sprites/enemies/bird.png")
+const ENEMY_FISH: Texture2D = preload("res://assets/sprites/enemies/fish.png")
+const ENEMY_GHOST: Texture2D = preload("res://assets/sprites/enemies/ghost.png")
+const ENEMY_FLAME: Texture2D = preload("res://assets/sprites/enemies/flame.png")
 
 
 
@@ -59,10 +59,10 @@ func _ready() -> void:
 	screen_size = get_viewport_rect().size
 	
 	# Instancia componentes
-	score_manager = preload("res://scripts/score_manager.gd").new()
+	score_manager = preload("res://scripts/gameplay/score_manager.gd").new()
 	add_child(score_manager)
 	
-	spawner = preload("res://scripts/spawner.gd").new()
+	spawner = preload("res://scripts/gameplay/spawner.gd").new()
 	add_child(spawner)
 	
 	# Pega HUD pelo grupo
@@ -114,7 +114,7 @@ func _on_restart() -> void:
 	reset_game()
 	
 func _on_exit_to_menu() -> void:
-	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	get_tree().change_scene_to_file("res://scenes/ui/menu.tscn")
 
 func _process(delta: float) -> void:
 	if game_over:

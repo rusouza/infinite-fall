@@ -3,8 +3,8 @@ extends Node
 # Sobe a mesma cena 2D com o desenho do mundo desligado e um palco 3D ao lado.
 # Vida, tiro, bioma e upgrade continuam em world.gd.
 
-const WORLD_SCENE := preload("res://scenes/world.tscn")
-const VIEW_SCRIPT := preload("res://scripts/view3d/fall_view_3d.gd")
+const WORLD_SCENE := preload("res://scenes/gameplay/world.tscn")
+const VIEW_SCRIPT := preload("res://scripts/gameplay/view3d/fall_view_3d.gd")
 
 func _ready() -> void:
 	var view = VIEW_SCRIPT.new()

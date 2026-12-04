@@ -1,16 +1,16 @@
 extends Control
 
-const SettingsScript := preload("res://scripts/settings.gd")
+const SettingsScript := preload("res://scripts/ui/settings.gd")
 
 func _ready() -> void:
 	SettingsScript.apply_fullscreen(SettingsScript.is_fullscreen())
 	$SettingsWindow.hide()
 
 func _on_play_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	get_tree().change_scene_to_file("res://scenes/gameplay/world.tscn")
 
 func _on_play_3d_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/world_3d.tscn")
+	get_tree().change_scene_to_file("res://scenes/gameplay/world_3d.tscn")
 
 func _on_leaderboard_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/leaderboard.tscn")
