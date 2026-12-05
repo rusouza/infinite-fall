@@ -22,7 +22,14 @@ const SHOOT_INTERVAL: float = 0.3
 const BULLET_SPEED: float = 600.0
 const HUD_FONT: Font = preload("res://assets/fonts/PixelifySans[wght].ttf")
 
-const ENEMY_BIRD: Texture2D = preload("res://assets/sprites/enemies/bird.png")
+const BIRD_FLAP: Array[Texture2D] = [
+	preload("res://assets/sprites/enemies/bird.png"),
+	preload("res://assets/sprites/enemies/bird_flap_1.png"),
+	preload("res://assets/sprites/enemies/bird_flap_2.png"),
+	preload("res://assets/sprites/enemies/bird_flap_3.png"),
+]
+const COIN_SPRITE: Texture2D = preload("res://assets/sprites/pickups/coin.png")
+const BADCOIN_SPRITE: Texture2D = preload("res://assets/sprites/pickups/badcoin.png")
 const ENEMY_FISH: Texture2D = preload("res://assets/sprites/enemies/fish.png")
 const ENEMY_GHOST: Texture2D = preload("res://assets/sprites/enemies/ghost.png")
 const ENEMY_FLAME: Texture2D = preload("res://assets/sprites/enemies/flame.png")
@@ -104,6 +111,7 @@ func _ready() -> void:
 	pause_menu.restart_requested.connect(_on_restart)
 	pause_menu.exit_to_menu_requested.connect(_on_exit_to_menu)
 	hud.pause_requested.connect(_try_open_pause)
+	hud.biome_shift_requested.connect(_on_biome_shift_requested)
 	# Analógico só no export mobile. No PC o clique não pode virar movimento.
 	hud.set_touch_joystick_enabled(OS.has_feature("mobile"))
 	
@@ -208,6 +216,7 @@ func _process(delta: float) -> void:
 	
 	check_collisions()
 	hud.update_hud(get_hud_data())
+	hud.set_biome_shift_status(biome_shift_cooldown_timer)
 	queue_redraw()
 
 func _try_open_pause() -> void:
@@ -266,6 +275,10 @@ func apply_upgrade(type: String) -> void:
 			weapon_projectile_count += 1
 		"dano":
 			weapon_damage += 1
+
+func _on_biome_shift_requested() -> void:
+	if biome_shift_cooldown_timer <= 0.0 and not game_over:
+		trigger_biome_shift()
 
 func trigger_biome_shift() -> void:
 	biome_shift_cooldown_timer = BIOME_SHIFT_COOLDOWN
@@ -506,18 +519,13 @@ func _draw_hud_text(pos: Vector2, text: String, font_size: int, color: Color) ->
 	draw_string(HUD_FONT, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _draw_screen_overlay() -> void:
-	if biome_shift_cooldown_timer > 0.0:
-		var cooldown_text: String = "BIOMA:\n%ds" % int(ceil(biome_shift_cooldown_timer))
-		_draw_hud_text(Vector2(40, 120), cooldown_text, 18, Color.RED)
-	else:
-		_draw_hud_text(Vector2(40, 120), "BIOMA:\nPRONTO [ESPAÇO]", 16, Color.GREEN)
 	hud.update_score_label(score_manager.get_total_score())
 	hud.update_timer_label(int(score_manager.elapsed))
 	if player.controls_swapped:
-		_draw_hud_text(Vector2(screen_size.x / 2.0 - 80, 92), "INVERTIDO!", 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x / 2.0 - 80, 130), "INVERTIDO!", 24, Color.YELLOW)
 	if score_manager.low_mult_active:
 		var rem: float = ceil(score_manager.low_mult_end_time - score_manager.elapsed)
-		_draw_hud_text(Vector2(screen_size.x / 2.0 - 100, 122), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x / 2.0 - 100, 168), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
 	if game_over:
 		draw_rect(Rect2(0, 0, screen_size.x, screen_size.y), Color(0, 0, 0, 0.7))
 		hud.update_distancia_total_label(score_manager.fall_distance)
@@ -584,11 +592,13 @@ func _draw() -> void:
 			var heart_size: float = min(obs.w, obs.h)
 			draw_heart(obs.x + obs.w / 2.0, obs.y + obs.h / 2.0, heart_size * 0.9, true, Color("#ff4a7d"))
 			continue
+		if obs.type == "coin" or obs.type == "badcoin":
+			var coin_tex: Texture2D = COIN_SPRITE if obs.type == "coin" else BADCOIN_SPRITE
+			draw_texture_rect(coin_tex, Rect2(obs.x, obs.y, obs.w, obs.h), false)
+			continue
 			
 		var color: Color
 		match obs.type:
-			"coin": color = Color.GOLD
-			"badcoin": color = Color.BLUE
 			"swap": color = Color.PURPLE
 			_: color = obstacle_color
 		draw_rect(Rect2(obs.x, obs.y, obs.w, obs.h), color)
@@ -611,23 +621,16 @@ func _draw() -> void:
 	draw_line(Vector2(BORDER_WIDTH, 0), Vector2(BORDER_WIDTH, screen_size.y), Color("#333333"), 2.0)
 	draw_line(Vector2(screen_size.x - BORDER_WIDTH, 0), Vector2(screen_size.x - BORDER_WIDTH, screen_size.y), Color("#333333"), 2.0)
 	
-	# Indicador da Habilidade de Mudar Bioma
-	if biome_shift_cooldown_timer > 0.0:
-		var cooldown_text: String = "BIOMA:\n%ds" % int(ceil(biome_shift_cooldown_timer))
-		_draw_hud_text(Vector2(40, 120), cooldown_text, 18, Color.RED)
-	else:
-		_draw_hud_text(Vector2(40, 120), "BIOMA:\nPRONTO [ESPAÇO]", 16, Color.GREEN)
-	
 	# HUD
 	hud.update_score_label(score_manager.get_total_score())
 	hud.update_timer_label(int(score_manager.elapsed))
 	
 	# Avisos de debuff
 	if player.controls_swapped:
-		_draw_hud_text(Vector2(screen_size.x/2 - 80, 92), "INVERTIDO!", 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x/2 - 80, 130), "INVERTIDO!", 24, Color.YELLOW)
 	if score_manager.low_mult_active:
 		var rem: float = ceil(score_manager.low_mult_end_time - score_manager.elapsed)
-		_draw_hud_text(Vector2(screen_size.x/2 - 100, 122), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x/2 - 100, 168), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
 	
 	# Tela de Game Over
 	if game_over:
@@ -786,4 +789,8 @@ func draw_current_indicator() -> void:
 		draw_line(Vector2(ax + 15.0 * arrow_dir, arrow_y), Vector2(ax + 10.0 * arrow_dir, arrow_y + 5.0), arrow_color, 3.0)
 
 func draw_bird(bird: BirdEnemy) -> void:
-	draw_enemy_sprite(ENEMY_BIRD, bird.pos, bird.size, bird.direction, Color.WHITE)
+	var tex := BIRD_FLAP[0]
+	if bird.chasing:
+		var frame := posmod(int(bird.wing_time / TAU * BIRD_FLAP.size()), BIRD_FLAP.size())
+		tex = BIRD_FLAP[frame]
+	draw_enemy_sprite(tex, bird.pos, bird.size, bird.direction, Color.WHITE)

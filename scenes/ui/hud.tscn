@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3 uid="uid://dt6eyemewhe3d"]
+[gd_scene load_steps=16 format=3 uid="uid://dt6eyemewhe3d"]
 
 [ext_resource type="Script" uid="uid://c06cyop1mtekt" path="res://scripts/ui/hud.gd" id="1_ahhtf"]
 [ext_resource type="Script" uid="uid://cuaasqrliw8qk" path="res://scripts/ui/safeAreaMarginContainer.gd" id="2_5ysmq"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hearts_display.gd" id="4_hearts"]
 [ext_resource type="PackedScene" path="res://scenes/ui/upgrade_menu.tscn" id="9_upgmenu"]
 [ext_resource type="PackedScene" uid="uid://xeknt1wbxa33" path="res://scenes/ui/pause_menu.tscn" id="10_pause"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/biome_shift.png" id="11_biome"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oo0fn"]
 corner_radius_top_left = 16
@@ -100,6 +101,18 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
 max_value = 100.0
 show_percentage = false
 
+[node name="BiomeLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 46.0
+offset_right = 880.0
+offset_bottom = 82.0
+mouse_filter = 2
+text = "CÉU"
+label_settings = ExtResource("2_oo0fn")
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="SafeAreaMarginContainer" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -118,7 +131,7 @@ layout_mode = 1
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 200.0
-offset_bottom = 150.0
+offset_bottom = 280.0
 
 [node name="PauseButton" type="Button" parent="SafeAreaMarginContainer/LeftPanel/VBoxLeft"]
 custom_minimum_size = Vector2(0, 48)
@@ -146,6 +159,7 @@ script = ExtResource("4_hearts")
 
 [node name="DamageNotification" type="Label" parent="SafeAreaMarginContainer/LeftPanel/VBoxLeft"]
 layout_mode = 2
+mouse_filter = 2
 label_settings = ExtResource("2_oo0fn")
 horizontal_alignment = 1
 
@@ -192,12 +206,6 @@ horizontal_alignment = 2
 layout_mode = 2
 label_settings = ExtResource("2_oo0fn")
 horizontal_alignment = 2
-
-[node name="BiomeLabel" type="Label" parent="SafeAreaMarginContainer"]
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 0
-label_settings = ExtResource("2_oo0fn")
 
 [node name="DamageLabel" type="Label" parent="SafeAreaMarginContainer"]
 layout_mode = 2
@@ -320,6 +328,40 @@ label_settings = ExtResource("2_oo0fn")
 
 [node name="CPUParticles2D" type="CPUParticles2D" parent="SafeAreaMarginContainer/GameOverPanel/Confetti"]
 
+[node name="BiomeShift" type="TextureButton" parent="."]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 1088.0
+offset_right = 164.0
+offset_bottom = 1216.0
+mouse_filter = 0
+texture_normal = ExtResource("11_biome")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="TimeLabel" type="Label" parent="BiomeShift"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+label_settings = ExtResource("2_oo0fn")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ReadyLabel" type="Label" parent="BiomeShift"]
+layout_mode = 0
+offset_top = 112.0
+offset_right = 128.0
+offset_bottom = 136.0
+mouse_filter = 2
+text = "ESPAÇO"
+label_settings = SubResource("LabelSettings_hud20")
+horizontal_alignment = 1
+
+[connection signal="pressed" from="BiomeShift" to="." method="_on_biome_shift_pressed"]
 [connection signal="pressed" from="SafeAreaMarginContainer/LeftPanel/VBoxLeft/PauseButton" to="." method="_on_pause_button_pressed"]
 [connection signal="pressed" from="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer/sair" to="." method="_on_sair_pressed"]
 [connection signal="pressed" from="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer/playAgain" to="." method="_on_play_again_pressed"]

@@ -2,6 +2,7 @@ extends Node
 class_name Spawner
 
 const OBSTACLE_HEIGHT: float = 25.0
+const COIN_SIZE: float = 36.0
 const INITIAL_SPAWN_INTERVAL: float = 0.6
 const MIN_SPAWN_INTERVAL: float = 0.2
 const SPECIAL_INITIAL_INTERVAL: float = 15.0
@@ -54,20 +55,22 @@ func update_spawns(delta: float, fall_distance: float, spawn_mult: float, game_a
 
 func spawn_obstacle(type: String, game_area: Rect2, screen_size: Vector2) -> void:
 	var ow: float = 40.0 + randf() * 40.0
-	if type == "coin":
-		ow = 25.0 + randf() * 20.0
+	var oh: float = OBSTACLE_HEIGHT
+	if type == "coin" or type == "badcoin":
+		ow = COIN_SIZE
+		oh = COIN_SIZE
 	obstacles.append({
 		"x": game_area.position.x + randf() * (game_area.size.x - ow),
-		"y": screen_size.y + OBSTACLE_HEIGHT,
+		"y": screen_size.y + oh,
 		"w": ow,
-		"h": OBSTACLE_HEIGHT,
+		"h": oh,
 		"type": type
 	})
 
 func update_obstacles(actual_speed: float, obstacle_speed_mult: float) -> void:
 	for i in range(obstacles.size() - 1, -1, -1):
 		obstacles[i].y -= actual_speed * obstacle_speed_mult
-		if obstacles[i].y + OBSTACLE_HEIGHT < 0:
+		if obstacles[i].y + obstacles[i].h < 0:
 			obstacles.remove_at(i)
 
 func update_bg_lines(delta: float, actual_speed: float, game_area: Rect2, screen_size: Vector2) -> void:

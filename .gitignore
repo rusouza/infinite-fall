@@ -6,3 +6,5 @@
 *.apk
 *.aab
 *.idsig
+/.cursor
+/.grok
