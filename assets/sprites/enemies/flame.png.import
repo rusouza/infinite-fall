@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5wfhv7sxira2"
-path="res://.godot/imported/flame.png-8f6c47502b4c60aea752792a5407de3c.ctex"
+path="res://.godot/imported/flame.png-966cf01d0adea339c776c512be0dfd89.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/enemies/flame.png"
-dest_files=["res://.godot/imported/flame.png-8f6c47502b4c60aea752792a5407de3c.ctex"]
+dest_files=["res://.godot/imported/flame.png-966cf01d0adea339c776c512be0dfd89.ctex"]
 
 [params]
 

@@ -40,10 +40,13 @@ func _process(delta):
 		return
 		
 	var input_x := 0.0
-	if Input.is_action_pressed("ui_left"):
-		input_x += 6.0 if controls_swapped else -6.0
-	if Input.is_action_pressed("ui_right"):
-		input_x += -6.0 if controls_swapped else 6.0
+	# A/D no teclado. Setas e o analógico do mobile continuam em ui_left/ui_right.
+	var move_left := Input.is_physical_key_pressed(KEY_A) or Input.is_action_pressed("ui_left")
+	var move_right := Input.is_physical_key_pressed(KEY_D) or Input.is_action_pressed("ui_right")
+	if move_left and not move_right:
+		input_x = 6.0 if controls_swapped else -6.0
+	elif move_right and not move_left:
+		input_x = -6.0 if controls_swapped else 6.0
 	if input_x < 0.0:
 		facing = -1.0
 	elif input_x > 0.0:

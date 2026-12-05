@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dggmdpjoe02cm"
-path="res://.godot/imported/bird.png-db166892360c9fc42615b315d9f16a0c.ctex"
+path="res://.godot/imported/bird.png-c8ea2c0b3f90f81b5a9826b2c00a2b37.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/enemies/bird.png"
-dest_files=["res://.godot/imported/bird.png-db166892360c9fc42615b315d9f16a0c.ctex"]
+dest_files=["res://.godot/imported/bird.png-c8ea2c0b3f90f81b5a9826b2c00a2b37.ctex"]
 
 [params]
 

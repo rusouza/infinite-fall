@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://ci6dhm1w8eosx"
-path="res://.godot/imported/passaro.glb-e48cc5d4a0a4637eb189bf38c7d51022.scn"
+path="res://.godot/imported/passaro.glb-d2bc31812786c3e7fe5500cf837963cf.scn"
 
 [deps]
 
 source_file="res://assets/models/passaro.glb"
-dest_files=["res://.godot/imported/passaro.glb-e48cc5d4a0a4637eb189bf38c7d51022.scn"]
+dest_files=["res://.godot/imported/passaro.glb-d2bc31812786c3e7fe5500cf837963cf.scn"]
 
 [params]
 

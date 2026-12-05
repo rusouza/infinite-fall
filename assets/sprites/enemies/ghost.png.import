@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c01lep48cyq3t"
-path="res://.godot/imported/ghost.png-018828f86dd3b3613b6550fbce27cd08.ctex"
+path="res://.godot/imported/ghost.png-462dec5bbf67866434355c578ba1ff74.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/enemies/ghost.png"
-dest_files=["res://.godot/imported/ghost.png-018828f86dd3b3613b6550fbce27cd08.ctex"]
+dest_files=["res://.godot/imported/ghost.png-462dec5bbf67866434355c578ba1ff74.ctex"]
 
 [params]
 

@@ -13,7 +13,11 @@ var screen_size: Vector2
 @onready var game_over_panel: ColorRect = $SafeAreaMarginContainer/GameOverPanel
 @onready var virtual_joystick: Control = $"../Virtual Joystick"
 @onready var biome_label: Label = $SafeAreaMarginContainer/BiomeLabel
-@onready var lives_label: Label = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/LivesContainer/LivesLabel
+@onready var hearts: Control = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/LivesContainer/HeartsDisplay
+@onready var distance_label: Label = $SafeAreaMarginContainer/RightPanel/VBoxRight/DistanceLabel
+@onready var xp_row: HBoxContainer = $XpRow
+@onready var level_label: Label = $XpRow/LevelLabel
+@onready var xp_bar: ProgressBar = $XpRow/XpBar
 @onready var biome_notification: Label = $SafeAreaMarginContainer/RightPanel/VBoxRight/BiomeNotification
 @onready var damage_notification: Label = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/DamageNotification
 @onready var score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel
@@ -21,6 +25,7 @@ var screen_size: Vector2
 @onready var valor_distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel/ValorLabel
 @onready var damage_label: Label = $SafeAreaMarginContainer/DamageLabel
 @onready var distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel
+@onready var pause_button: Button = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/PauseButton
 
 var best_score: int = 0
 var best_distance: float = 0.0
@@ -28,13 +33,15 @@ var _touch_joystick_enabled: bool = false
 
 signal restart_game
 signal exit_menu
+signal pause_requested
 
 func _ready() -> void:
 	load_best_scores()
-	lives_label.text = "\n"
 	game_over_panel.hide()
 	biome_notification.visible = false
 	damage_notification.visible = false
+	# No PC o pause é o Esc. O botão fica só no export mobile.
+	pause_button.visible = OS.has_feature("mobile")
 
 func set_touch_joystick_enabled(enabled: bool) -> void:
 	_touch_joystick_enabled = enabled
@@ -71,6 +78,9 @@ func set_borders(width: float, size: Vector2):
 	
 	right_panel.position = Vector2(size.x - border_width + 10, 20)
 	right_panel.size = Vector2(border_width - 20, size.y)
+
+	xp_row.position = Vector2(border_width + 8, 8)
+	xp_row.size = Vector2(size.x - border_width * 2.0 - 16.0, 32)
 	
 	# Centraliza debuffs e notificações na área de jogo
 	#debuff_label.position = Vector2(size.x / 2, 80)
@@ -90,7 +100,20 @@ func show_damage_notification():
 
 func update_hud(data: Dictionary):
 	biome_label.text = data.biome
-	#lives_label.text = "VIDAS\n%d" % data.lives
+	distance_label.text = "Distância: %dm" % int(data.get("distance", 0))
+	level_label.text = "LVL %d" % int(data.get("level", 1))
+	var needed := float(data.get("xp_needed", 100.0))
+	if needed <= 0.0:
+		needed = 1.0
+	xp_bar.max_value = needed
+	xp_bar.value = float(data.get("xp", 0.0))
+	hearts.call(
+		"set_hearts",
+		int(data.get("lives", 0)),
+		int(data.get("max_lives", 4)),
+		int(data.get("last_hit_heart", -1)),
+		float(data.get("heart_flash_time", 0.0))
+	)
 
 func update_score_label(number: int):
 	score_label.text = "Score: " + str(number)
@@ -198,6 +221,9 @@ func show_biome_notification(biome_name: String):
 	tween.tween_interval(2.0)
 	tween.tween_property(biome_notification, "modulate:a", 0.0, 0.5)
 	tween.tween_callback(func(): biome_notification.visible = false)
+
+func _on_pause_button_pressed() -> void:
+	pause_requested.emit()
 
 func _on_play_again_pressed() -> void:
 	restart_game.emit()

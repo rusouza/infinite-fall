@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://nhmk14pkqty2"]
 
 [ext_resource type="Script" uid="uid://drqosp7olfqt5" path="res://scripts/ui/menu.gd" id="1_yqeox"]
-[ext_resource type="Script" path="res://scripts/ui/settings.gd" id="2_settings"]
+[ext_resource type="Script" uid="uid://bvlhvyvvpxuj7" path="res://scripts/ui/settings.gd" id="2_settings"]
 [ext_resource type="Texture2D" uid="uid://couq5jsm0yt85" path="res://assets/sprites/ui/menu.jpg" id="2_vjb58"]
-[ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="3_titlefont"]
-[ext_resource type="FontFile" path="res://assets/fonts/PixelifySans[wght].ttf" id="4_buttonfont"]
+[ext_resource type="FontFile" uid="uid://mlxbp3ljqqqo" path="res://assets/fonts/PressStart2P-Regular.ttf" id="3_titlefont"]
+[ext_resource type="FontFile" uid="uid://fifsegqhk4bh" path="res://assets/fonts/PixelifySans[wght].ttf" id="4_buttonfont"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_con2f"]
 texture = ExtResource("2_vjb58")
@@ -17,9 +17,9 @@ corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 expand_margin_bottom = -6.0
+shadow_color = Color(0, 0, 0, 0.55)
 shadow_size = 1
 shadow_offset = Vector2(0, 5)
-shadow_color = Color(0, 0, 0, 0.55)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yqeox"]
 content_margin_top = 6.0
@@ -37,9 +37,9 @@ corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 expand_margin_bottom = -6.0
+shadow_color = Color(0, 0, 0, 0.55)
 shadow_size = 1
 shadow_offset = Vector2(0, 5)
-shadow_color = Color(0, 0, 0, 0.55)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_con2f"]
 content_margin_bottom = 6.0
@@ -48,19 +48,13 @@ corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 expand_margin_bottom = -6.0
+shadow_color = Color(0, 0, 0, 0.55)
 shadow_size = 1
 shadow_offset = Vector2(0, 5)
-shadow_color = Color(0, 0, 0, 0.55)
 
 [sub_resource type="LabelSettings" id="LabelSettings_con2f"]
 font = ExtResource("3_titlefont")
 font_size = 36
-shadow_size = 4
-shadow_color = Color(0, 0, 0, 1)
-
-[sub_resource type="LabelSettings" id="LabelSettings_window"]
-font = ExtResource("3_titlefont")
-font_size = 22
 shadow_size = 4
 shadow_color = Color(0, 0, 0, 1)
 
@@ -75,8 +69,14 @@ corner_radius_top_left = 20
 corner_radius_top_right = 20
 corner_radius_bottom_right = 20
 corner_radius_bottom_left = 20
-shadow_size = 12
 shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 12
+
+[sub_resource type="LabelSettings" id="LabelSettings_window"]
+font = ExtResource("3_titlefont")
+font_size = 22
+shadow_size = 4
+shadow_color = Color(0, 0, 0, 1)
 
 [node name="Menu" type="Control" unique_id=1622856109]
 layout_mode = 3
@@ -122,12 +122,12 @@ layout_mode = 2
 [node name="play" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1621789071]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_fonts/font = ExtResource("4_buttonfont")
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
 theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
@@ -137,12 +137,12 @@ text = "PLAY 2D"
 [node name="play_3d" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1903847562]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_fonts/font = ExtResource("4_buttonfont")
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
 theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
@@ -152,12 +152,12 @@ text = "PLAY 3D"
 [node name="Leaderboard" type="Button" parent="MarginContainer/VBoxContainer" unique_id=382684576]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_fonts/font = ExtResource("4_buttonfont")
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
 theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
@@ -167,12 +167,12 @@ text = "LEADERBOARD"
 [node name="opcao" type="Button" parent="MarginContainer/VBoxContainer" unique_id=2040975764]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_fonts/font = ExtResource("4_buttonfont")
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
 theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
@@ -182,12 +182,12 @@ text = "CONFIGURAÇÕES"
 [node name="sair" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1246639086]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_fonts/font = ExtResource("4_buttonfont")
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
 theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
@@ -207,7 +207,7 @@ grow_horizontal = 2
 text = "Infinite Fall"
 label_settings = SubResource("LabelSettings_con2f")
 
-[node name="SettingsWindow" type="Control" parent="."]
+[node name="SettingsWindow" type="Control" parent="." unique_id=1269476202]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -217,7 +217,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2_settings")
 
-[node name="Dimmer" type="ColorRect" parent="SettingsWindow"]
+[node name="Dimmer" type="ColorRect" parent="SettingsWindow" unique_id=492948708]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -226,7 +226,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.55)
 
-[node name="Window" type="Panel" parent="SettingsWindow"]
+[node name="Window" type="Panel" parent="SettingsWindow" unique_id=1208303947]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -241,7 +241,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_window")
 
-[node name="MarginContainer" type="MarginContainer" parent="SettingsWindow/Window"]
+[node name="MarginContainer" type="MarginContainer" parent="SettingsWindow/Window" unique_id=2085425909]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -253,40 +253,40 @@ theme_override_constants/margin_top = 28
 theme_override_constants/margin_right = 28
 theme_override_constants/margin_bottom = 28
 
-[node name="VBoxContainer" type="VBoxContainer" parent="SettingsWindow/Window/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="SettingsWindow/Window/MarginContainer" unique_id=1765810687]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="SettingsWindow/Window/MarginContainer/VBoxContainer"]
+[node name="Title" type="Label" parent="SettingsWindow/Window/MarginContainer/VBoxContainer" unique_id=601410488]
 layout_mode = 2
 text = "CONFIGURAÇÕES"
 label_settings = SubResource("LabelSettings_window")
 horizontal_alignment = 1
 
-[node name="Fullscreen" type="CheckButton" parent="SettingsWindow/Window/MarginContainer/VBoxContainer"]
+[node name="Fullscreen" type="CheckButton" parent="SettingsWindow/Window/MarginContainer/VBoxContainer" unique_id=885010846]
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("4_buttonfont")
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
 theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
 theme_override_styles/focus = SubResource("StyleBoxFlat_con2f")
 text = "TELA CHEIA"
 
-[node name="Back" type="Button" parent="SettingsWindow/Window/MarginContainer/VBoxContainer"]
+[node name="Back" type="Button" parent="SettingsWindow/Window/MarginContainer/VBoxContainer" unique_id=1116154335]
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("4_buttonfont")
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_4h3mk")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
 theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")

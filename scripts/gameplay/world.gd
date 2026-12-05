@@ -20,6 +20,7 @@ var bullets: Array = []
 var shoot_cooldown: float = 0.0
 const SHOOT_INTERVAL: float = 0.3
 const BULLET_SPEED: float = 600.0
+const HUD_FONT: Font = preload("res://assets/fonts/PixelifySans[wght].ttf")
 
 const ENEMY_BIRD: Texture2D = preload("res://assets/sprites/enemies/bird.png")
 const ENEMY_FISH: Texture2D = preload("res://assets/sprites/enemies/fish.png")
@@ -48,6 +49,7 @@ var spawner: Spawner
 @onready var player: Node2D = $Player
 @onready var biome: Biome = $biome
 var upgrade_menu: UpgradeMenu
+var pause_menu: PauseMenu
 
 # Gancho do modo 3D. No 2D os dois ficam no padrão e este caminho não roda.
 var render_world_2d: bool = true
@@ -98,6 +100,10 @@ func _ready() -> void:
 	# Obtém referência ao UpgradeMenu que está dentro do HUD
 	upgrade_menu = hud.get_node("UpgradeMenu") as UpgradeMenu
 	upgrade_menu.upgrade_chosen.connect(_on_upgrade_chosen)
+	pause_menu = hud.get_node("PauseMenu") as PauseMenu
+	pause_menu.restart_requested.connect(_on_restart)
+	pause_menu.exit_to_menu_requested.connect(_on_exit_to_menu)
+	hud.pause_requested.connect(_try_open_pause)
 	# Analógico só no export mobile. No PC o clique não pode virar movimento.
 	hud.set_touch_joystick_enabled(OS.has_feature("mobile"))
 	
@@ -204,6 +210,38 @@ func _process(delta: float) -> void:
 	hud.update_hud(get_hud_data())
 	queue_redraw()
 
+func _try_open_pause() -> void:
+	if pause_menu == null or game_over or get_tree().paused:
+		return
+	if upgrade_menu != null and upgrade_menu.visible_menu:
+		return
+	pause_menu.show_menu()
+
+func can_open_pause() -> bool:
+	return not game_over and upgrade_menu != null and not upgrade_menu.visible_menu
+
+func pause_status_text() -> String:
+	var lines: PackedStringArray = []
+	lines.append("Distância: %dm" % int(score_manager.fall_distance))
+	var powers := _active_powerup_lines()
+	if powers.is_empty():
+		lines.append("Nenhum power-up")
+	else:
+		lines.append_array(powers)
+	return "\n".join(lines)
+
+func _active_powerup_lines() -> PackedStringArray:
+	var lines: PackedStringArray = []
+	if player_max_lives > 4:
+		lines.append("Vida máxima +%d" % (player_max_lives - 4))
+	if weapon_fire_rate_mult > 1.001:
+		lines.append("Cadência +%d%%" % int(round((weapon_fire_rate_mult - 1.0) * 100.0)))
+	if weapon_projectile_count > 1:
+		lines.append("Tiros x%d" % weapon_projectile_count)
+	if weapon_damage > 1:
+		lines.append("Dano +%d" % (weapon_damage - 1))
+	return lines
+
 func _input(event: InputEvent) -> void:
 	if game_over:
 		return
@@ -255,7 +293,14 @@ func get_hud_data() -> Dictionary:
 		"low_mult_active": score_manager.low_mult_active,
 		"low_mult_remaining": ceil(score_manager.low_mult_end_time - score_manager.elapsed) if score_manager.low_mult_active else 0,
 		"biome": biome.get_current_name(),
-		"lives": lives
+		"lives": lives,
+		"max_lives": player_max_lives,
+		"last_hit_heart": last_hit_heart,
+		"heart_flash_time": heart_flash_time,
+		"distance": score_manager.fall_distance,
+		"level": score_manager.level,
+		"xp": score_manager.xp,
+		"xp_needed": score_manager.xp_needed
 	}
 
 func check_collisions() -> void:
@@ -455,30 +500,27 @@ func _nearest_enemy_direction(from: Vector2) -> Vector2:
 		return best_any.normalized()
 	return Vector2.DOWN
 
+func _draw_hud_text(pos: Vector2, text: String, font_size: int, color: Color) -> void:
+	if font_size >= 16:
+		draw_string_outline(HUD_FONT, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0, 0, 0, 0.85))
+	draw_string(HUD_FONT, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
 func _draw_screen_overlay() -> void:
-	draw_lives()
 	if biome_shift_cooldown_timer > 0.0:
 		var cooldown_text: String = "BIOMA:\n%ds" % int(ceil(biome_shift_cooldown_timer))
-		draw_string(ThemeDB.fallback_font, Vector2(40, 120), cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.RED)
+		_draw_hud_text(Vector2(40, 120), cooldown_text, 18, Color.RED)
 	else:
-		draw_string(ThemeDB.fallback_font, Vector2(40, 120), "BIOMA:\nPRONTO [ESPAÇO]", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.GREEN)
+		_draw_hud_text(Vector2(40, 120), "BIOMA:\nPRONTO [ESPAÇO]", 16, Color.GREEN)
 	hud.update_score_label(score_manager.get_total_score())
 	hud.update_timer_label(int(score_manager.elapsed))
 	if player.controls_swapped:
-		draw_string(ThemeDB.fallback_font, Vector2(screen_size.x / 2.0 - 80, 92), "INVERTIDO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x / 2.0 - 80, 92), "INVERTIDO!", 24, Color.YELLOW)
 	if score_manager.low_mult_active:
 		var rem: float = ceil(score_manager.low_mult_end_time - score_manager.elapsed)
-		draw_string(ThemeDB.fallback_font, Vector2(screen_size.x / 2.0 - 100, 122), "SCORE LENTO! %ds" % rem, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x / 2.0 - 100, 122), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
 	if game_over:
 		draw_rect(Rect2(0, 0, screen_size.x, screen_size.y), Color(0, 0, 0, 0.7))
 		hud.update_distancia_total_label(score_manager.fall_distance)
-	var xp_bar_h: float = 12.0
-	var xp_bar_y: float = game_area.position.y
-	draw_rect(Rect2(game_area.position.x, xp_bar_y, game_area.size.x, xp_bar_h), Color("#1e293b"))
-	var fill_pct: float = clamp(float(score_manager.xp) / float(score_manager.xp_needed), 0.0, 1.0)
-	draw_rect(Rect2(game_area.position.x, xp_bar_y, game_area.size.x * fill_pct, xp_bar_h), Color("#06b6d4"))
-	var lvl_text: String = "LVL %d" % score_manager.level
-	draw_string(ThemeDB.fallback_font, Vector2(game_area.position.x + 10.0, xp_bar_y + 10.0), lvl_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 
 func _draw() -> void:
 	if not render_world_2d:
@@ -569,15 +611,12 @@ func _draw() -> void:
 	draw_line(Vector2(BORDER_WIDTH, 0), Vector2(BORDER_WIDTH, screen_size.y), Color("#333333"), 2.0)
 	draw_line(Vector2(screen_size.x - BORDER_WIDTH, 0), Vector2(screen_size.x - BORDER_WIDTH, screen_size.y), Color("#333333"), 2.0)
 	
-	# Vidas (corações)
-	draw_lives()
-	
 	# Indicador da Habilidade de Mudar Bioma
 	if biome_shift_cooldown_timer > 0.0:
 		var cooldown_text: String = "BIOMA:\n%ds" % int(ceil(biome_shift_cooldown_timer))
-		draw_string(ThemeDB.fallback_font, Vector2(40, 120), cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.RED)
+		_draw_hud_text(Vector2(40, 120), cooldown_text, 18, Color.RED)
 	else:
-		draw_string(ThemeDB.fallback_font, Vector2(40, 120), "BIOMA:\nPRONTO [ESPAÇO]", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.GREEN)
+		_draw_hud_text(Vector2(40, 120), "BIOMA:\nPRONTO [ESPAÇO]", 16, Color.GREEN)
 	
 	# HUD
 	hud.update_score_label(score_manager.get_total_score())
@@ -585,25 +624,16 @@ func _draw() -> void:
 	
 	# Avisos de debuff
 	if player.controls_swapped:
-		draw_string(ThemeDB.fallback_font, Vector2(screen_size.x/2 - 80, 92), "INVERTIDO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x/2 - 80, 92), "INVERTIDO!", 24, Color.YELLOW)
 	if score_manager.low_mult_active:
 		var rem: float = ceil(score_manager.low_mult_end_time - score_manager.elapsed)
-		draw_string(ThemeDB.fallback_font, Vector2(screen_size.x/2 - 100, 122), "SCORE LENTO! %ds" % rem, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x/2 - 100, 122), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
 	
 	# Tela de Game Over
 	if game_over:
 		# Fundo escuro
 		draw_rect(Rect2(0, 0, screen_size.x, screen_size.y), Color(0, 0, 0, 0.7))
 		hud.update_distancia_total_label(score_manager.fall_distance)
-		
-	# Desenha Barra de XP no topo do game_area
-	var xp_bar_h: float = 12.0
-	var xp_bar_y: float = game_area.position.y
-	draw_rect(Rect2(game_area.position.x, xp_bar_y, game_area.size.x, xp_bar_h), Color("#1e293b"))
-	var fill_pct: float = clamp(score_manager.xp / score_manager.xp_needed, 0.0, 1.0)
-	draw_rect(Rect2(game_area.position.x, xp_bar_y, game_area.size.x * fill_pct, xp_bar_h), Color("#06b6d4"))
-	var lvl_text: String = "LVL %d" % score_manager.level
-	draw_string(ThemeDB.fallback_font, Vector2(game_area.position.x + 10.0, xp_bar_y + 10.0), lvl_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 
 func draw_sky_gradient() -> void:
 	var steps: int = 20
@@ -661,25 +691,6 @@ func draw_heart(x: float, y: float, size: float, filled: bool, custom_color: Col
 	# Borda
 	for i in range(points.size() - 1):
 		draw_line(points[i], points[i + 1], stroke_color, 2.0)
-
-func draw_lives() -> void:
-	var start_x: float = 55.0
-	var start_y: float = 65.0
-	var size: float = 22.0
-	var gap: float = 8.0
-	
-	for i in range(player_max_lives):
-		var x: float = start_x + i * (size + gap) 
-		var y: float = start_y
-		
-		# Coração piscando
-		if i == last_hit_heart and heart_flash_time > 0:
-			if int(heart_flash_time * 10) % 2 == 0:
-				draw_heart(x, y, size, true)  # branco
-			else:
-				draw_heart(x, y, size, false)  # preto
-		else:
-			draw_heart(x, y, size, i < lives)
 
 func draw_enemy_sprite(tex: Texture2D, at: Vector2, size: float, face: float, tint: Color) -> void:
 	var side := size * 1.6
