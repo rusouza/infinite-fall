@@ -335,10 +335,11 @@ func _sync_player_and_laser() -> void:
 	player_mesh.material_override = _material(body, false, 0.15)
 	player_mesh.position = _map(center, s * 0.45)
 	player_mesh.scale = Vector3(s, s, s * 0.7)
-	player_mesh.visible = true
 	if world.game_over:
+		player_mesh.visible = false
 		laser.visible = false
 		return
+	player_mesh.visible = true
 	var aim: Vector2 = aim_screen_position()
 	var a: Vector3 = player_mesh.position
 	var b: Vector3 = _map(aim, a.z)

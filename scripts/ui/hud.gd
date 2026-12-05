@@ -10,6 +10,7 @@ var screen_size: Vector2
 @onready var safe_area_margin_container: MarginContainer = $SafeAreaMarginContainer
 @export var score_label : Label
 @onready var timer_label: Label = $LeftPanel/TimerLabel
+@onready var game_over_backdrop: ColorRect = $GameOverBackdrop
 @onready var game_over_panel: ColorRect = $SafeAreaMarginContainer/GameOverPanel
 @onready var virtual_joystick: Control = $"../Virtual Joystick"
 @onready var biome_label: Label = $BiomeLabel
@@ -25,15 +26,20 @@ var screen_size: Vector2
 @onready var biome_shift_ready: Label = $BiomeShift/ReadyLabel
 var _biome_shift_ready: bool = false
 @onready var damage_notification: Label = $LeftPanel/VBoxLeft/DamageNotification
-@onready var score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel
-@onready var valor_score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel/Valor
-@onready var valor_distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel/ValorLabel
+@onready var score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/ScoreRow/ScoreTotalLabel
+@onready var valor_score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/ScoreRow/Valor
+@onready var valor_distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/DistanceRow/ValorLabel
+@onready var game_over_level: Label = $SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/LevelRow/LevelValue
+@onready var game_over_biome: Label = $SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/BiomeRow/BiomeValue
 @onready var damage_label: Label = $SafeAreaMarginContainer/DamageLabel
-@onready var distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel
+@onready var distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/DistanceRow/DistanciaTotalLabel
 @onready var pause_button: Button = $LeftPanel/VBoxLeft/PauseButton
 
 var best_score: int = 0
 var best_distance: float = 0.0
+var _game_over_presented: bool = false
+var _record_score: bool = false
+var _record_distance: bool = false
 var _touch_joystick_enabled: bool = false
 
 signal restart_game
@@ -43,6 +49,7 @@ signal biome_shift_requested
 
 func _ready() -> void:
 	load_best_scores()
+	game_over_backdrop.hide()
 	game_over_panel.hide()
 	biome_notification.visible = false
 	damage_notification.visible = false
@@ -148,13 +155,13 @@ func update_hud(data: Dictionary):
 		float(data.get("heart_flash_time", 0.0))
 	)
 
-func _format_xp(value: int) -> String:
+func _format_xp(value: int, separator: String = ",") -> String:
 	var digits := str(absi(value))
 	var grouped := ""
 	var count := 0
 	for i in range(digits.length() - 1, -1, -1):
 		if count > 0 and count % 3 == 0:
-			grouped = "," + grouped
+			grouped = separator + grouped
 		grouped = digits[i] + grouped
 		count += 1
 	return grouped
@@ -167,49 +174,44 @@ func update_timer_label(number: int):
 	timer_label.text = "Tempo: " + str(number)
 
 func update_distancia_total_label(number: int):
-	valor_distancia_total_label.text = str(number) + "m"
+	valor_distancia_total_label.text = _format_xp(number, ".") + "m"
 	
 func update_best_score_label(number: int):
 		valor_score_total_label.text = str(number)
 	
 func hide_game_over():
+	_game_over_presented = false
+	_record_score = false
+	_record_distance = false
+	game_over_backdrop.hide()
 	game_over_panel.hide()
 	biome_shift.visible = true
 	queue_redraw()
 	_apply_touch_joystick(true)
 
-func show_game_over(score: int, distance: float, time: float):
-	var new_record_score = false
-	var new_record_distance = false
+func show_game_over(score: int, distance: float, _time: float, level: int = 1, biome_name: String = "") -> void:
+	if not _game_over_presented:
+		if score > best_score:
+			best_score = score
+			_record_score = true
+		if distance > best_distance:
+			best_distance = distance
+			_record_distance = true
+		if _record_score or _record_distance:
+			save_best_scores()
+			play_new_record_animation(_record_score, _record_distance)
+		_game_over_presented = true
 	
-	# Verifica records
-	if score > best_score:
-		best_score = score
-		new_record_score = true
+	distancia_total_label.text = "DISTÂNCIA FINAL"
+	score_total_label.text = "PONTUAÇÃO"
+	valor_distancia_total_label.text = _format_xp(int(distance), ".") + "m"
+	valor_score_total_label.text = _format_xp(score, ".")
+	game_over_level.text = str(level)
+	game_over_biome.text = biome_name
+	valor_distancia_total_label.modulate = Color(1, 0.86, 0.35) if _record_distance else Color.WHITE
+	valor_score_total_label.modulate = Color(1, 0.86, 0.35) if _record_score else Color.WHITE
 	
-	if distance > best_distance:
-		best_distance = distance
-		new_record_distance = true
-	
-	# Salva se bateu algum record
-	if new_record_score or new_record_distance:
-		save_best_scores()
-	
-	# Atualiza labels
-	var score_text = "Pontuação: " #% score
-	if new_record_score:
-		score_text += "🏆 NOVO RECORDE!"
-		score_total_label.text = score_text
-	
-	var distance_text = "Distância: " #% distance
-	if new_record_distance:
-		distance_text += "🏆 NOVO RECORDE!"
-		distancia_total_label.text = distance_text
-	
-	# Animação de recorde
-	if new_record_score or new_record_distance:
-		play_new_record_animation(new_record_score, new_record_distance)
-	
+	game_over_backdrop.show()
 	game_over_panel.show()
 	biome_shift.visible = false
 	queue_redraw()

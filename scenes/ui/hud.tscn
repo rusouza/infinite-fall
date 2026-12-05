@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://dt6eyemewhe3d"]
+[gd_scene load_steps=25 format=3 uid="uid://dt6eyemewhe3d"]
 
 [ext_resource type="Script" uid="uid://c06cyop1mtekt" path="res://scripts/ui/hud.gd" id="1_ahhtf"]
 [ext_resource type="Script" uid="uid://cuaasqrliw8qk" path="res://scripts/ui/safeAreaMarginContainer.gd" id="2_5ysmq"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/upgrade_menu.tscn" id="9_upgmenu"]
 [ext_resource type="PackedScene" uid="uid://xeknt1wbxa33" path="res://scenes/ui/pause_menu.tscn" id="10_pause"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/biome_shift.png" id="11_biome"]
+[ext_resource type="Script" path="res://scripts/ui/game_over_mark.gd" id="12_mark"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oo0fn"]
 corner_radius_top_left = 16
@@ -90,6 +91,48 @@ font_color = Color(0.82, 0.9, 1, 1)
 outline_size = 3
 outline_color = Color(0, 0, 0, 0.85)
 
+[sub_resource type="LabelSettings" id="LabelSettings_fim"]
+font = ExtResource("3_pixelfont")
+font_size = 54
+font_color = Color(0.25, 0.95, 1, 1)
+outline_size = 6
+outline_color = Color(0, 0.15, 0.25, 0.9)
+
+[sub_resource type="LabelSettings" id="LabelSettings_jogo"]
+font = ExtResource("3_pixelfont")
+font_size = 54
+font_color = Color(1, 1, 1, 1)
+outline_size = 6
+outline_color = Color(0, 0, 0, 0.9)
+
+[sub_resource type="LabelSettings" id="LabelSettings_stat"]
+font = ExtResource("3_pixelfont")
+font_size = 20
+font_color = Color(0.78, 0.88, 0.96, 1)
+outline_size = 3
+outline_color = Color(0, 0, 0, 0.85)
+
+[sub_resource type="LabelSettings" id="LabelSettings_stat_value"]
+font = ExtResource("3_pixelfont")
+font_size = 28
+font_color = Color(1, 1, 1, 1)
+outline_size = 4
+outline_color = Color(0, 0, 0, 0.85)
+
+[sub_resource type="LabelSettings" id="LabelSettings_stat_cyan"]
+font = ExtResource("3_pixelfont")
+font_size = 28
+font_color = Color(0.3, 0.95, 1, 1)
+outline_size = 4
+outline_color = Color(0, 0.1, 0.2, 0.9)
+
+[sub_resource type="LabelSettings" id="LabelSettings_stat_purple"]
+font = ExtResource("3_pixelfont")
+font_size = 28
+font_color = Color(0.78, 0.45, 1, 1)
+outline_size = 4
+outline_color = Color(0.1, 0, 0.16, 0.9)
+
 [node name="HUD" type="Control" node_paths=PackedStringArray("score_label") groups=["hud"]]
 layout_mode = 3
 anchors_preset = 15
@@ -99,6 +142,17 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_ahhtf")
 score_label = NodePath("RightPanel/VBoxRight/ScoreLabel")
+
+[node name="GameOverBackdrop" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
 
 [node name="XpRow" type="VBoxContainer" parent="."]
 layout_mode = 0
@@ -288,26 +342,169 @@ label_settings = ExtResource("2_oo0fn")
 
 [node name="GameOverPanel" type="ColorRect" parent="SafeAreaMarginContainer"]
 layout_mode = 2
-color = Color(0, 0, 0, 0.85)
+mouse_filter = 0
+color = Color(0, 0, 0, 0)
 
-[node name="MarginContainer" type="MarginContainer" parent="SafeAreaMarginContainer/GameOverPanel"]
+[node name="Card" type="CenterContainer" parent="SafeAreaMarginContainer/GameOverPanel"]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -188.0
-offset_top = 40.0
-offset_right = 184.0
-offset_bottom = 135.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/MarginContainer"]
+[node name="Box" type="VBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="Title" type="HBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="Fim" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Title"]
+layout_mode = 2
+mouse_filter = 2
+text = "FIM"
+label_settings = SubResource("LabelSettings_fim")
+
+[node name="DeJogo" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Title"]
+layout_mode = 2
+mouse_filter = 2
+text = "DE JOGO"
+label_settings = SubResource("LabelSettings_jogo")
+
+[node name="Divider" type="Control" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box"]
+custom_minimum_size = Vector2(560, 18)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("12_mark")
+kind = "divider"
+
+[node name="Stats" type="VBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DistanceRow" type="HBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="Control" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/DistanceRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+script = ExtResource("12_mark")
+kind = "flag"
+color = Color(0.35, 0.95, 1, 1)
+
+[node name="DistanciaTotalLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/DistanceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+text = "DISTÂNCIA FINAL"
+label_settings = SubResource("LabelSettings_stat")
+vertical_alignment = 1
+
+[node name="ValorLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/DistanceRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "0m"
+label_settings = SubResource("LabelSettings_stat_cyan")
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="ScoreRow" type="HBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="Control" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/ScoreRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+script = ExtResource("12_mark")
+kind = "star"
+color = Color(1, 0.82, 0.25, 1)
+
+[node name="ScoreTotalLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/ScoreRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+text = "PONTUAÇÃO"
+label_settings = SubResource("LabelSettings_stat")
+vertical_alignment = 1
+
+[node name="Valor" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/ScoreRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "0"
+label_settings = SubResource("LabelSettings_stat_value")
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="LevelRow" type="HBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="Control" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/LevelRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+script = ExtResource("12_mark")
+kind = "gem"
+color = Color(0.78, 0.45, 1, 1)
+
+[node name="LevelCaption" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/LevelRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+text = "NÍVEL"
+label_settings = SubResource("LabelSettings_stat")
+vertical_alignment = 1
+
+[node name="LevelValue" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/LevelRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "1"
+label_settings = SubResource("LabelSettings_stat_purple")
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="BiomeRow" type="HBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="Control" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/BiomeRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+script = ExtResource("12_mark")
+kind = "wave"
+color = Color(0.35, 0.95, 1, 1)
+
+[node name="BiomeCaption" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/BiomeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+text = "BIOMA"
+label_settings = SubResource("LabelSettings_stat")
+vertical_alignment = 1
+
+[node name="BiomeValue" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/BiomeRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "CÉU"
+label_settings = SubResource("LabelSettings_stat_cyan")
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box"]
 layout_mode = 2
 
-[node name="sair" type="Button" parent="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="sair" type="Button" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/MarginContainer/HBoxContainer"]
 custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
@@ -322,7 +519,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_6fi6k")
 theme_override_styles/focus = SubResource("StyleBoxFlat_uo2fv")
 text = "Voltar ao Menu"
 
-[node name="playAgain" type="Button" parent="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer"]
+[node name="playAgain" type="Button" parent="SafeAreaMarginContainer/GameOverPanel/Card/Box/MarginContainer/HBoxContainer"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -338,65 +535,6 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_5ysmq")
 theme_override_styles/hover = SubResource("StyleBoxFlat_6fi6k")
 theme_override_styles/focus = SubResource("StyleBoxFlat_uo2fv")
 text = "Jogue Novamente"
-
-[node name="Label" type="Label" parent="SafeAreaMarginContainer/GameOverPanel"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -151.0
-offset_top = -11.5
-offset_right = 151.0
-offset_bottom = 11.5
-grow_horizontal = 2
-grow_vertical = 2
-text = "Você caiu longe demais."
-label_settings = ExtResource("2_oo0fn")
-
-[node name="DistanciaTotalLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel"]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 192.0
-offset_top = -192.0
-offset_right = 494.0
-offset_bottom = -158.0
-grow_vertical = 2
-text = "Distância:"
-label_settings = ExtResource("2_oo0fn")
-
-[node name="ValorLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel"]
-layout_mode = 0
-offset_top = 40.0
-offset_right = 40.0
-offset_bottom = 63.0
-label_settings = ExtResource("2_oo0fn")
-
-[node name="ScoreTotalLabel" type="Label" parent="SafeAreaMarginContainer/GameOverPanel"]
-layout_mode = 1
-anchors_preset = 6
-anchor_left = 1.0
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -345.0
-offset_top = -192.0
-offset_right = -43.0
-offset_bottom = -158.0
-grow_horizontal = 0
-grow_vertical = 2
-text = "Pontuação"
-label_settings = ExtResource("2_oo0fn")
-
-[node name="Valor" type="Label" parent="SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel"]
-layout_mode = 0
-offset_top = 40.0
-offset_right = 40.0
-offset_bottom = 63.0
-label_settings = ExtResource("2_oo0fn")
 
 [node name="Confetti" type="Node2D" parent="SafeAreaMarginContainer/GameOverPanel"]
 
@@ -442,8 +580,8 @@ horizontal_alignment = 1
 
 [connection signal="pressed" from="BiomeShift" to="." method="_on_biome_shift_pressed"]
 [connection signal="pressed" from="LeftPanel/VBoxLeft/PauseButton" to="." method="_on_pause_button_pressed"]
-[connection signal="pressed" from="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer/sair" to="." method="_on_sair_pressed"]
-[connection signal="pressed" from="SafeAreaMarginContainer/GameOverPanel/MarginContainer/HBoxContainer/playAgain" to="." method="_on_play_again_pressed"]
+[connection signal="pressed" from="SafeAreaMarginContainer/GameOverPanel/Card/Box/MarginContainer/HBoxContainer/sair" to="." method="_on_sair_pressed"]
+[connection signal="pressed" from="SafeAreaMarginContainer/GameOverPanel/Card/Box/MarginContainer/HBoxContainer/playAgain" to="." method="_on_play_again_pressed"]
 
 [node name="UpgradeMenu" parent="." instance=ExtResource("9_upgmenu")]
 

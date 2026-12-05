@@ -38,7 +38,10 @@ func reset_position():
 func _process(delta):
 	if not is_ready:
 		return
-		
+	var world := get_parent()
+	if world != null and bool(world.get("game_over")):
+		return
+
 	var input_x := 0.0
 	# A/D no teclado. Setas e o analógico do mobile continuam em ui_left/ui_right.
 	var move_left := Input.is_physical_key_pressed(KEY_A) or Input.is_action_pressed("ui_left")
