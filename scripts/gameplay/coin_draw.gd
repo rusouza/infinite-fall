@@ -28,13 +28,16 @@ func _draw() -> void:
 			round(obs.x + (obs.w - SPRITE_SIZE) * 0.5),
 			round(obs.y + (obs.h - SPRITE_SIZE) * 0.5)
 		)
-		var width := _spin_width(now, obs.x, obs.y)
+		var width := spin_width(now, obs.x, obs.y)
 		var center := origin + Vector2(SPRITE_SIZE, SPRITE_SIZE) * 0.5
-		draw_set_transform(center, 0.0, Vector2(float(width) / SPRITE_SIZE, 1.0))
-		draw_texture_rect(tex, Rect2(-SPRITE_SIZE * 0.5, -SPRITE_SIZE * 0.5, SPRITE_SIZE, SPRITE_SIZE), false)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# A largura vai no retângulo. Escala no transform não aparece no export web.
+		var span := absi(width)
+		var left: float = round(center.x - float(span) * 0.5)
+		var top: float = round(center.y - SPRITE_SIZE * 0.5)
+		var signed_span := float(span if width > 0 else -span)
+		draw_texture_rect(tex, Rect2(left, top, signed_span, SPRITE_SIZE), false)
 
-func _spin_width(now: float, x: float, y: float) -> int:
+static func spin_width(now: float, x: float, y: float) -> int:
 	var offset := fposmod(float(int(x) * 13 + int(y) * 7), 997.0) / 997.0
 	var phase := fposmod(now / SPIN_SECONDS + offset, 1.0)
 	var index := int(phase * SPIN_WIDTHS.size())

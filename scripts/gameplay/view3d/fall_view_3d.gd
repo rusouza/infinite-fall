@@ -9,6 +9,7 @@ const LOOK_AT := Vector3(0, 0, 0)
 const CAMERA_FOV := 36.0
 const PLANE_Z := 0.0
 const BIRD_SCENE := preload("res://assets/models/passaro.glb")
+const CoinDraw := preload("res://scripts/gameplay/coin_draw.gd")
 # Maior eixo do passaro.glb. O sprite 2D ocupa size * 1.6 px.
 const BIRD_LENGTH := 1.11
 
@@ -269,7 +270,11 @@ func _sync_obstacles() -> void:
 		var s: float = maxf(sx, sy)
 		var depth: float = maxf(minf(sx, sy) * 0.7, 0.1)
 		inst.position = _map(center, depth * 0.5)
-		if obs.type == "coin" or obs.type == "heart" or obs.type == "badcoin":
+		if obs.type == "coin" or obs.type == "badcoin":
+			var span := absi(CoinDraw.spin_width(float(Time.get_ticks_msec()) / 1000.0, obs.x, obs.y))
+			var squash := maxf(float(span) / CoinDraw.SPRITE_SIZE, 0.08)
+			inst.scale = Vector3(s * squash, s, s)
+		elif obs.type == "heart":
 			inst.scale = Vector3(s, s, s)
 		else:
 			inst.scale = Vector3(sx, sy, depth)
