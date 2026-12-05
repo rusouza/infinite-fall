@@ -5,6 +5,8 @@ const SettingsScript := preload("res://scripts/ui/settings.gd")
 func _ready() -> void:
 	SettingsScript.apply_fullscreen(SettingsScript.is_fullscreen())
 	$SettingsWindow.hide()
+	var version := str(ProjectSettings.get_setting("application/config/version", "0.4.0"))
+	$MarginContainer/VBoxContainer/VersionRow/Row/Version.text = "v" + version
 
 func _on_play_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/gameplay/world.tscn")

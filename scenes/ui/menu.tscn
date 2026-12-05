@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://couq5jsm0yt85" path="res://assets/sprites/ui/menu.jpg" id="2_vjb58"]
 [ext_resource type="FontFile" uid="uid://mlxbp3ljqqqo" path="res://assets/fonts/PressStart2P-Regular.ttf" id="3_titlefont"]
 [ext_resource type="FontFile" uid="uid://fifsegqhk4bh" path="res://assets/fonts/PixelifySans[wght].ttf" id="4_buttonfont"]
+[ext_resource type="Script" uid="uid://btllrtug8ui82" path="res://scripts/ui/game_over_mark.gd" id="5_mark"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_con2f"]
 texture = ExtResource("2_vjb58")
@@ -112,7 +113,7 @@ anchor_bottom = 0.5
 offset_left = -413.0
 offset_top = 15.0
 offset_right = -63.0
-offset_bottom = 275.0
+offset_bottom = 322.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -193,6 +194,45 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_yqeox")
 theme_override_styles/hover = SubResource("StyleBoxFlat_vjb58")
 theme_override_styles/focus = SubResource("StyleBoxFlat_con2f")
 text = "SAIR"
+
+[node name="VersionRow" type="MarginContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_top = 8
+
+[node name="Row" type="HBoxContainer" parent="MarginContainer/VBoxContainer/VersionRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="LeftGem" type="Control" parent="MarginContainer/VBoxContainer/VersionRow/Row"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5_mark")
+kind = "diamond"
+color = Color(0.96, 0.86, 0.55, 1)
+
+[node name="Version" type="Label" parent="MarginContainer/VBoxContainer/VersionRow/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("4_buttonfont")
+theme_override_font_sizes/font_size = 18
+text = "v0.4.0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightGem" type="Control" parent="MarginContainer/VBoxContainer/VersionRow/Row"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5_mark")
+kind = "diamond"
+color = Color(0.96, 0.86, 0.55, 1)
 
 [node name="Label" type="Label" parent="." unique_id=105069465]
 layout_mode = 1
