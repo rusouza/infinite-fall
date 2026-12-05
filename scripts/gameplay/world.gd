@@ -5,7 +5,8 @@ const SPEED_INCREMENT: float = 0.0006
 const MAX_SPEED: float = 20.0
 const SWAP_DURATION: float = 15.0
 const MAX_LIVES: int = 4
-const BORDER_WIDTH: int = 200
+# A tela inteira é a área de queda. O HUD fica por cima, nos cantos.
+const BORDER_WIDTH: int = 0
 
 var speed: float = INITIAL_SPEED
 var game_over: bool = false
@@ -14,7 +15,9 @@ var hit_cooldown: float = 0.0
 var hit_cooldown_duration: float = 0.5  # invulnerabilidade após levar dano
 
 const BIOME_SHIFT_COOLDOWN: float = 30.0
-var biome_shift_cooldown_timer: float = 0.0
+const BIOME_SHIFT_MAX_CHARGES: int = 1
+var biome_shift_charges: int = 0
+var biome_shift_cooldown_timer: float = BIOME_SHIFT_COOLDOWN
 
 var bullets: Array = []
 var shoot_cooldown: float = 0.0
@@ -140,7 +143,7 @@ func _process(delta: float) -> void:
 	
 	hit_cooldown -= delta
 	heart_flash_time -= delta
-	biome_shift_cooldown_timer -= delta
+	_recharge_biome_shift(delta)
 	shoot_cooldown -= delta
 	
 	# Disparo automático. No PC a mira segue o mouse. No mobile, o inimigo mais próximo.
@@ -189,7 +192,7 @@ func _process(delta: float) -> void:
 	check_bullet_enemy_collisions()
 	
 	# Habilidade de mudar bioma
-	if Input.is_action_just_pressed("ui_select") and biome_shift_cooldown_timer <= 0.0:
+	if Input.is_action_just_pressed("ui_select"):
 		trigger_biome_shift()
 	
 	# Progressão
@@ -216,7 +219,7 @@ func _process(delta: float) -> void:
 	
 	check_collisions()
 	hud.update_hud(get_hud_data())
-	hud.set_biome_shift_status(biome_shift_cooldown_timer)
+	hud.set_biome_shift_status(biome_shift_charges, BIOME_SHIFT_MAX_CHARGES)
 	queue_redraw()
 
 func _try_open_pause() -> void:
@@ -261,7 +264,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch and event.pressed and event.double_tap:
 		is_double_click_or_tap = true
 		
-	if is_double_click_or_tap and biome_shift_cooldown_timer <= 0.0:
+	if is_double_click_or_tap:
 		trigger_biome_shift()
 
 func apply_upgrade(type: String) -> void:
@@ -277,10 +280,20 @@ func apply_upgrade(type: String) -> void:
 			weapon_damage += 1
 
 func _on_biome_shift_requested() -> void:
-	if biome_shift_cooldown_timer <= 0.0 and not game_over:
-		trigger_biome_shift()
+	trigger_biome_shift()
+
+func _recharge_biome_shift(delta: float) -> void:
+	if biome_shift_charges >= BIOME_SHIFT_MAX_CHARGES:
+		return
+	biome_shift_cooldown_timer -= delta
+	if biome_shift_cooldown_timer <= 0.0:
+		biome_shift_charges += 1
+		biome_shift_cooldown_timer = 0.0
 
 func trigger_biome_shift() -> void:
+	if game_over or biome_shift_charges <= 0:
+		return
+	biome_shift_charges -= 1
 	biome_shift_cooldown_timer = BIOME_SHIFT_COOLDOWN
 	biome.change_biome(score_manager.fall_distance)
 
@@ -453,7 +466,8 @@ func reset_game() -> void:
 	hit_cooldown = 0.0
 	heart_flash_time = 0.0
 	last_hit_heart = -1
-	biome_shift_cooldown_timer = 0.0
+	biome_shift_charges = 0
+	biome_shift_cooldown_timer = BIOME_SHIFT_COOLDOWN
 	
 	player.position.x = screen_size.x / 2 - player.SIZE / 2
 	player.controls_swapped = false
@@ -522,10 +536,10 @@ func _draw_screen_overlay() -> void:
 	hud.update_score_label(score_manager.get_total_score())
 	hud.update_timer_label(int(score_manager.elapsed))
 	if player.controls_swapped:
-		_draw_hud_text(Vector2(screen_size.x / 2.0 - 80, 130), "INVERTIDO!", 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x / 2.0 - 80, 156), "INVERTIDO!", 24, Color.YELLOW)
 	if score_manager.low_mult_active:
 		var rem: float = ceil(score_manager.low_mult_end_time - score_manager.elapsed)
-		_draw_hud_text(Vector2(screen_size.x / 2.0 - 100, 168), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x / 2.0 - 100, 194), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
 	if game_over:
 		draw_rect(Rect2(0, 0, screen_size.x, screen_size.y), Color(0, 0, 0, 0.7))
 		hud.update_distancia_total_label(score_manager.fall_distance)
@@ -613,24 +627,16 @@ func _draw() -> void:
 		var aim_dir: Vector2 = _aim_direction(player_center)
 		draw_line(player_center, player_center + aim_dir * 50.0, Color.GREEN, 3.0)
 	
-	# Bordas
-	draw_rect(Rect2(0, 0, BORDER_WIDTH, screen_size.y), Color("#0a0a0a"))
-	draw_rect(Rect2(screen_size.x - BORDER_WIDTH, 0, BORDER_WIDTH, screen_size.y), Color("#0a0a0a"))
-	
-	# Linhas divisórias
-	draw_line(Vector2(BORDER_WIDTH, 0), Vector2(BORDER_WIDTH, screen_size.y), Color("#333333"), 2.0)
-	draw_line(Vector2(screen_size.x - BORDER_WIDTH, 0), Vector2(screen_size.x - BORDER_WIDTH, screen_size.y), Color("#333333"), 2.0)
-	
 	# HUD
 	hud.update_score_label(score_manager.get_total_score())
 	hud.update_timer_label(int(score_manager.elapsed))
 	
 	# Avisos de debuff
 	if player.controls_swapped:
-		_draw_hud_text(Vector2(screen_size.x/2 - 80, 130), "INVERTIDO!", 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x/2 - 80, 156), "INVERTIDO!", 24, Color.YELLOW)
 	if score_manager.low_mult_active:
 		var rem: float = ceil(score_manager.low_mult_end_time - score_manager.elapsed)
-		_draw_hud_text(Vector2(screen_size.x/2 - 100, 168), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
+		_draw_hud_text(Vector2(screen_size.x/2 - 100, 194), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
 	
 	# Tela de Game Over
 	if game_over:

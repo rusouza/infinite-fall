@@ -4,32 +4,33 @@ class_name HUD
 var border_width: float
 var screen_size: Vector2
 
-@onready var left_panel: Control = $SafeAreaMarginContainer/LeftPanel
-@onready var right_panel: Control = $SafeAreaMarginContainer/RightPanel
+@onready var left_panel: Control = $LeftPanel
+@onready var right_panel: Control = $RightPanel
 
 @onready var safe_area_margin_container: MarginContainer = $SafeAreaMarginContainer
 @export var score_label : Label
-@onready var timer_label: Label = $SafeAreaMarginContainer/LeftPanel/TimerLabel
+@onready var timer_label: Label = $LeftPanel/TimerLabel
 @onready var game_over_panel: ColorRect = $SafeAreaMarginContainer/GameOverPanel
 @onready var virtual_joystick: Control = $"../Virtual Joystick"
 @onready var biome_label: Label = $BiomeLabel
-@onready var hearts: Control = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/LivesContainer/HeartsDisplay
-@onready var distance_label: Label = $SafeAreaMarginContainer/RightPanel/VBoxRight/DistanceLabel
-@onready var xp_row: HBoxContainer = $XpRow
-@onready var level_label: Label = $XpRow/LevelLabel
+@onready var hearts: Control = $LeftPanel/VBoxLeft/LivesContainer/HeartsDisplay
+@onready var distance_label: Label = $RightPanel/VBoxRight/DistanceLabel
+@onready var xp_row: VBoxContainer = $XpRow
+@onready var level_label: Label = $XpRow/LevelBadge/LevelLabel
 @onready var xp_bar: ProgressBar = $XpRow/XpBar
-@onready var biome_notification: Label = $SafeAreaMarginContainer/RightPanel/VBoxRight/BiomeNotification
+@onready var xp_value: Label = $XpRow/XpBar/XpValue
+@onready var biome_notification: Label = $BiomeNotification
 @onready var biome_shift: TextureButton = $BiomeShift
 @onready var biome_shift_time: Label = $BiomeShift/TimeLabel
 @onready var biome_shift_ready: Label = $BiomeShift/ReadyLabel
-var _biome_shift_ready: bool = true
-@onready var damage_notification: Label = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/DamageNotification
+var _biome_shift_ready: bool = false
+@onready var damage_notification: Label = $LeftPanel/VBoxLeft/DamageNotification
 @onready var score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel
 @onready var valor_score_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/ScoreTotalLabel/Valor
 @onready var valor_distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel/ValorLabel
 @onready var damage_label: Label = $SafeAreaMarginContainer/DamageLabel
 @onready var distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/DistanciaTotalLabel
-@onready var pause_button: Button = $SafeAreaMarginContainer/LeftPanel/VBoxLeft/PauseButton
+@onready var pause_button: Button = $LeftPanel/VBoxLeft/PauseButton
 
 var best_score: int = 0
 var best_distance: float = 0.0
@@ -47,6 +48,8 @@ func _ready() -> void:
 	damage_notification.visible = false
 	# No PC o pause é o Esc. O botão fica só no export mobile.
 	pause_button.visible = OS.has_feature("mobile")
+	biome_shift.self_modulate = Color(0.45, 0.55, 0.7, 1)
+	biome_shift_time.text = "0/1"
 
 func set_touch_joystick_enabled(enabled: bool) -> void:
 	_touch_joystick_enabled = enabled
@@ -73,45 +76,44 @@ func save_best_scores():
 	config.set_value("scores", "best_distance", best_distance)
 	config.save("user://scores.cfg")
 
-func set_borders(width: float, size: Vector2):
-	border_width = width
+func set_borders(_width: float, size: Vector2):
+	border_width = _width
 	screen_size = size
-	
-	# Posiciona painéis nas bordas
-	left_panel.position = Vector2(10, 20)
-	left_panel.size = Vector2(border_width - 20, size.y)
-	
-	right_panel.position = Vector2(size.x - border_width + 10, 20)
-	right_panel.size = Vector2(border_width - 20, size.y)
 
-	var row_top := 8.0
-	var row_height := 32.0
-	xp_row.position = Vector2(border_width + 8.0, row_top)
-	xp_row.size = Vector2(size.x - border_width * 2.0 - 16.0, row_height)
-	# O nome do bioma fica logo abaixo da barra, no centro da área de jogo.
-	biome_label.position = Vector2(border_width, row_top + row_height + 6.0)
-	biome_label.size = Vector2(size.x - border_width * 2.0, 36.0)
-	var ability_side := 112.0
-	biome_shift.position = Vector2((border_width - ability_side) * 0.5, size.y - ability_side - 56.0)
+	# O HUD flutua nos cantos da tela inteira, no 2D e no 3D.
+	left_panel.position = Vector2(16, 10)
+	left_panel.size = Vector2(240, 200)
+
+	var right_w := 230.0
+	right_panel.position = Vector2(size.x - right_w - 16.0, 8.0)
+	right_panel.size = Vector2(right_w, 160.0)
+
+	var cluster_w := 460.0
+	var cluster_x := (size.x - cluster_w) * 0.5
+	xp_row.position = Vector2(cluster_x, 8.0)
+	xp_row.size = Vector2(cluster_w, 100.0)
+	biome_label.position = Vector2(cluster_x, 112.0)
+	biome_label.size = Vector2(cluster_w, 36.0)
+
+	var ability_side := 132.0
+	biome_shift.position = Vector2(size.x - ability_side - 28.0, size.y - ability_side - 36.0)
 	biome_shift.size = Vector2(ability_side, ability_side)
+	queue_redraw()
 	
-	# Centraliza debuffs e notificações na área de jogo
-	#debuff_label.position = Vector2(size.x / 2, 80)
-	biome_notification.position = Vector2(size.x / 2, size.y / 2)
+	biome_notification.position = Vector2(size.x * 0.5 - 300.0, size.y * 0.42)
+	biome_notification.size = Vector2(600.0, 48.0)
 	#game_over_panel.position = Vector2(border_width, 0)
 	#game_over_panel.size = Vector2(size.x - border_width * 2, size.y)
 
-func set_biome_shift_status(cooldown: float) -> void:
-	_biome_shift_ready = cooldown <= 0.0
+func set_biome_shift_status(charges: int, max_charges: int) -> void:
+	_biome_shift_ready = charges > 0
+	biome_shift_ready.visible = false
+	biome_shift_time.text = "%d/%d" % [charges, max_charges]
+	biome_shift_time.visible = true
 	if _biome_shift_ready:
 		biome_shift.self_modulate = Color.WHITE
-		biome_shift_time.visible = false
-		biome_shift_ready.visible = true
 	else:
-		biome_shift.self_modulate = Color(0.55, 0.7, 0.85, 1)
-		biome_shift_time.text = str(int(ceil(cooldown)))
-		biome_shift_time.visible = true
-		biome_shift_ready.visible = false
+		biome_shift.self_modulate = Color(0.45, 0.55, 0.7, 1)
 
 func _on_biome_shift_pressed() -> void:
 	if _biome_shift_ready:
@@ -129,13 +131,15 @@ func show_damage_notification():
 
 func update_hud(data: Dictionary):
 	biome_label.text = data.biome
-	distance_label.text = "Distância: %dm" % int(data.get("distance", 0))
+	distance_label.text = "%06dm" % int(data.get("distance", 0))
 	level_label.text = "LVL %d" % int(data.get("level", 1))
 	var needed := float(data.get("xp_needed", 100.0))
 	if needed <= 0.0:
 		needed = 1.0
+	var current := int(data.get("xp", 0.0))
 	xp_bar.max_value = needed
-	xp_bar.value = float(data.get("xp", 0.0))
+	xp_bar.value = float(current)
+	xp_value.text = "XP %s / %s" % [_format_xp(current), _format_xp(int(needed))]
 	hearts.call(
 		"set_hearts",
 		int(data.get("lives", 0)),
@@ -144,8 +148,19 @@ func update_hud(data: Dictionary):
 		float(data.get("heart_flash_time", 0.0))
 	)
 
+func _format_xp(value: int) -> String:
+	var digits := str(absi(value))
+	var grouped := ""
+	var count := 0
+	for i in range(digits.length() - 1, -1, -1):
+		if count > 0 and count % 3 == 0:
+			grouped = "," + grouped
+		grouped = digits[i] + grouped
+		count += 1
+	return grouped
+
 func update_score_label(number: int):
-	score_label.text = "Score: " + str(number)
+	score_label.text = "%07d" % number
 	valor_score_total_label.text = str(number)
 	
 func update_timer_label(number: int):
@@ -160,6 +175,7 @@ func update_best_score_label(number: int):
 func hide_game_over():
 	game_over_panel.hide()
 	biome_shift.visible = true
+	queue_redraw()
 	_apply_touch_joystick(true)
 
 func show_game_over(score: int, distance: float, time: float):
@@ -196,6 +212,7 @@ func show_game_over(score: int, distance: float, time: float):
 	
 	game_over_panel.show()
 	biome_shift.visible = false
+	queue_redraw()
 	_apply_touch_joystick(false)
 
 func spawn_confetti():

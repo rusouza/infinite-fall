@@ -15,31 +15,40 @@ func set_hearts(current: int, maximum: int, flash_index: int, flash_time: float)
 	hit_time = flash_time
 	queue_redraw()
 
+const HEART_BITS: Array[String] = [
+	"0110110",
+	"1111111",
+	"1111111",
+	"0111110",
+	"0011100",
+	"0001000",
+]
+
 func _draw() -> void:
-	var heart_size := 22.0
+	var scale := 4
 	var gap := 8.0
+	var heart_w := 7.0 * scale
+	var heart_h := 6.0 * scale
 	var cols := mini(max_lives, 5)
 	for i in max_lives:
 		var col := i % cols
 		var row := int(float(i) / float(cols))
-		var x := 14.0 + float(col) * (heart_size + gap)
-		var y := 14.0 + float(row) * (heart_size + 6.0)
-		if i == hit_index and hit_time > 0.0:
-			if int(hit_time * 10.0) % 2 == 0:
-				_draw_heart(x, y, heart_size, true, Color.WHITE)
-			else:
-				_draw_heart(x, y, heart_size, false, Color.BLACK)
-		else:
-			_draw_heart(x, y, heart_size, i < lives, Color.WHITE)
+		var x := 2.0 + float(col) * (heart_w + gap)
+		var y := 2.0 + float(row) * (heart_h + 6.0)
+		var filled := i < lives
+		var color := Color(0.95, 0.18, 0.32)
+		if not filled:
+			color = Color(0.28, 0.1, 0.16)
+		if i == hit_index and hit_time > 0.0 and int(hit_time * 10.0) % 2 == 0:
+			color = Color(1, 0.75, 0.82)
+		_draw_heart(x, y, scale, color)
 
-func _draw_heart(x: float, y: float, heart_size: float, filled: bool, fill_color: Color) -> void:
-	var points := PackedVector2Array()
-	var steps := 20
-	for i in range(steps + 1):
-		var t := float(i) / float(steps) * TAU
-		var hx := heart_size * 0.5 * (16.0 * pow(sin(t), 3.0)) / 16.0
-		var hy := -heart_size * 0.5 * (13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)) / 16.0
-		points.append(Vector2(x + hx, y + hy))
-	draw_colored_polygon(points, fill_color if filled else Color.BLACK)
-	for i in range(points.size() - 1):
-		draw_line(points[i], points[i + 1], Color.WHITE, 2.0)
+func _draw_heart(x: float, y: float, scale: int, color: Color) -> void:
+	for row in HEART_BITS.size():
+		var line: String = HEART_BITS[row]
+		for col in line.length():
+			if line[col] != "1":
+				continue
+			var px := x + float(col * scale)
+			var py := y + float(row * scale)
+			draw_rect(Rect2(px, py, scale, scale), color)
