@@ -33,6 +33,7 @@ window/handheld/orientation=1
 [autoload]
 
 DisplayFit="*res://scripts/ui/display_fit.gd"
+MobileDetector="*res://scripts/ui/mobile_detector.gd"
 
 [editor_plugins]
 
