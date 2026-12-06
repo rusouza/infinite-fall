@@ -1,4 +1,4 @@
-# Diretrizes do Projeto: Infinite Fall (Godot 4.5)
+# Diretrizes do Projeto: Infinite Fall (Godot 4.7)
 
 Este documento descreve a estrutura do projeto, padrões de código e boas práticas recomendadas para o desenvolvimento do jogo **Infinite Fall**.
 
@@ -45,6 +45,25 @@ func set_external_force(force: float) -> void:
 *   Use `_ready()` para inicializações que dependem de nós filhos.
 *   Use `_process(delta)` para atualizações de frame ou entrada de usuário que não envolvam física.
 *   Use `_physics_process(delta)` para qualquer lógica de movimento baseada em física ou colisões.
+
+---
+
+## 🎨 Diretrizes de Sprites (IMPORTANTE)
+
+**Sempre respeitar os tamanhos abaixo** ao criar ou editar sprites. O projeto usa pixel art com `Filter = Nearest`.
+
+| Tipo de sprite          | Tamanho sugerido   | Motivo |
+|-------------------------|--------------------|--------|
+| **Player**              | **96×96**            | Equilíbrio de detalhe da capa + performance. |
+| **Inimigos**            | **96×96 ou 128×128** | Podem ser um pouco maiores que o player. Bosses ainda maiores. |
+| **Moedas / Coração / XP** | **32×32 ou 48×48** | Objetos pequenos. 96×96 ficaria enorme. |
+| **Efeitos / Partículas**  | **16×16 ~ 64×64**   | Depende do efeito. |
+
+**Regras adicionais:**
+- Fundo transparente (RGBA) obrigatório.
+- Player: pose de queda dinâmica com capa fluindo (referência: `assets/sprites/ui/Icone-app2.png`).
+- Não escalar sprites de forma inconsistente no código sem motivo.
+- Hitbox ≠ tamanho visual.
 
 ---
 

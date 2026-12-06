@@ -91,21 +91,21 @@ O HUD será estendido para exibir:
 
 ---
 
-## 5. Padrão de Tamanhos de Sprites (Pixel Art)
+## 5. Diretrizes de Arte e Sprites
 
-Todos os sprites devem ser pixel art com **Filter = Nearest** no Godot (já configurado no projeto).
+### Tamanhos de Sprites (Pixel Art)
 
-O tamanho do arquivo PNG é o tamanho nativo. O tamanho visual na tela é controlado pela escala do node.
+Todos os sprites devem seguir o estilo pixel art com `Filter = Nearest` no Godot. Os tamanhos abaixo são o tamanho base do asset (antes de qualquer escala no node):
 
-| Tipo de sprite          | Tamanho nativo sugerido | Motivo |
-|-------------------------|-------------------------|--------|
-| **Player**              | **96×96**                | Equilíbrio entre detalhe da capa/pose e performance. |
-| **Inimigos**            | 96×96 ou 128×128         | Podem ser um pouco maiores que o player. Bosses podem ser maiores. |
-| **Moedas / Coração / XP** | **32×32 ou 48×48**      | Objetos pequenos. 96×96 ficaria desproporcional. |
-| **Efeitos / Partículas** | 16×16 ~ 64×64           | Depende do efeito. |
+| Tipo de sprite          | Tamanho sugerido   | Motivo |
+|-------------------------|--------------------|--------|
+| **Player**              | **96×96**            | Bom equilíbrio de detalhe da capa + performance. Visual ~60-90px na tela. |
+| **Inimigos**            | **96×96 ou 128×128** | Podem ser um pouco maiores que o player. Bosses podem ser ainda maiores. |
+| **Moedas / Coração / XP** | **32×32 ou 48×48** | São objetos pequenos. 96×96 ficaria enorme e desproporcional. |
+| **Efeitos / Partículas**  | **16×16 ~ 64×64**   | Depende do efeito. Manter legibilidade e leveza. |
 
-### Regras adicionais
-- Manter proporções relativas consistentes (player ~60–90 px visual, moedas ~24–40 px visual).
-- Hitbox do player continua em torno de 30–40 px (não precisa cobrir a capa inteira).
-- Spritesheets de animação devem usar o mesmo tamanho por frame.
-- Preferir fundo transparente.
+**Regras importantes:**
+- Fundo transparente (RGBA) em todos os sprites de gameplay.
+- Player usa pose de queda dinâmica com capa fluindo (baseado na referência `Icone-app2.png`).
+- Manter consistência visual: pixel art limpo, cores vibrantes, contraste alto para mobile.
+- Hitbox do player continua separado do tamanho visual (atualmente ~30px).
