@@ -88,3 +88,24 @@ O HUD será estendido para exibir:
 2.  **Indicador de Nível**: Texto mostrando o nível atual (ex: `LVL 3`).
 3.  **Status da Habilidade**: O indicador de recarga do bioma no canto esquerdo.
 4.  **Janela de Upgrade**: Tela sobreposta elegante que aparece ao subir de nível para escolher o power-up.
+
+---
+
+## 5. Padrão de Tamanhos de Sprites (Pixel Art)
+
+Todos os sprites devem ser pixel art com **Filter = Nearest** no Godot (já configurado no projeto).
+
+O tamanho do arquivo PNG é o tamanho nativo. O tamanho visual na tela é controlado pela escala do node.
+
+| Tipo de sprite          | Tamanho nativo sugerido | Motivo |
+|-------------------------|-------------------------|--------|
+| **Player**              | **96×96**                | Equilíbrio entre detalhe da capa/pose e performance. |
+| **Inimigos**            | 96×96 ou 128×128         | Podem ser um pouco maiores que o player. Bosses podem ser maiores. |
+| **Moedas / Coração / XP** | **32×32 ou 48×48**      | Objetos pequenos. 96×96 ficaria desproporcional. |
+| **Efeitos / Partículas** | 16×16 ~ 64×64           | Depende do efeito. |
+
+### Regras adicionais
+- Manter proporções relativas consistentes (player ~60–90 px visual, moedas ~24–40 px visual).
+- Hitbox do player continua em torno de 30–40 px (não precisa cobrir a capa inteira).
+- Spritesheets de animação devem usar o mesmo tamanho por frame.
+- Preferir fundo transparente.
