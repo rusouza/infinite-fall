@@ -1,137 +1,142 @@
-﻿extends Node2D
+extends Control
 class_name UpgradeMenu
 
 signal upgrade_chosen(id: String)
 
 # Catálogo completo de power-ups disponíveis no jogo.
-# Para adicionar um novo upgrade: apenas inclua uma entrada aqui.
+# Para adicionar um novo upgrade: inclua uma entrada aqui e um ícone em upgrade_glyph.gd.
 # "icon_path" fica reservado para arte futura.
 const UPGRADES: Dictionary = {
 	"vida": {
 		"title": "VIDA MÁXIMA",
-		"description": "+1 Coração\nMáximo",
+		"description": "+1 coração máximo",
 		"icon_path": ""
 	},
 	"velocidade_tiro": {
 		"title": "CADÊNCIA",
-		"description": "+25%\nVelocidade de\nDisparo",
+		"description": "+25% na velocidade de disparo",
 		"icon_path": ""
 	},
 	"tiro_duplo": {
 		"title": "TIRO DUPLO",
-		"description": "Dispara +1\nbala em cone",
+		"description": "Dispara +1 bala em cone",
 		"icon_path": ""
 	},
 	"dano": {
 		"title": "DANO EXTRA",
-		"description": "+50%\nDano de bala",
+		"description": "+50% de dano de bala",
 		"icon_path": ""
 	},
 }
 
+# Igual ao expand_margin do estilo pressed da carta (upgrade_card.tscn).
+const SINK := 8.0
+
 var visible_menu: bool = false
 var options: Array[String] = []
-var card_rects: Array[Rect2] = []
 
-const CARD_W: float = 140.0
-const CARD_H: float = 200.0
-const CARD_GAP: float = 20.0
+var _cards: Array[Button] = []
+var _tweens: Array = [null, null, null]
+var _body_top: float = 18.0
+var _body_bottom: float = -26.0
+
+func _ready() -> void:
+	_cards = [
+		get_node("Window/Margin/Column/Cards/Card0") as Button,
+		get_node("Window/Margin/Column/Cards/Card1") as Button,
+		get_node("Window/Margin/Column/Cards/Card2") as Button,
+	]
+	var body := _cards[0].get_node("Body") as Control
+	_body_top = body.offset_top
+	_body_bottom = body.offset_bottom
+	for i in _cards.size():
+		var card: Button = _cards[i]
+		card.pressed.connect(_on_card_pressed.bind(i))
+		card.mouse_entered.connect(_on_card_hover.bind(card, true))
+		card.mouse_exited.connect(_on_card_hover.bind(card, false))
+		card.button_down.connect(_sink_card.bind(card, true))
+		card.button_up.connect(_sink_card.bind(card, false))
+		card.resized.connect(_center_pivot.bind(card))
+	# A cena abre visível no editor. No jogo ela só aparece no level up.
+	visible = false
+	visible_menu = false
 
 func show_options(p_options: Array[String]) -> void:
 	options = p_options
 	visible_menu = true
+	visible = true
 	get_tree().paused = true
-	_build_card_rects()
-	queue_redraw()
+	for i in _cards.size():
+		var card: Button = _cards[i]
+		var show_card := i < options.size()
+		card.visible = show_card
+		if show_card:
+			_fill_card(card, options[i])
+			_reset_card_visual(card)
 
 func hide_menu() -> void:
 	visible_menu = false
+	visible = false
+	for card in _cards:
+		if card.has_focus():
+			card.release_focus()
+		_reset_card_visual(card)
 	get_tree().paused = false
-	queue_redraw()
 
-func _build_card_rects() -> void:
-	card_rects.clear()
-	var screen_size: Vector2 = get_viewport_rect().size
-	var total_w: float = (CARD_W * 3.0) + (CARD_GAP * 2.0)
-	var start_x: float = screen_size.x / 2.0 - total_w / 2.0
-	var card_y: float = screen_size.y / 2.0 - CARD_H / 2.0
-	for i in range(3):
-		card_rects.append(Rect2(start_x + i * (CARD_W + CARD_GAP), card_y, CARD_W, CARD_H))
+func _fill_card(card: Button, id: String) -> void:
+	var data: Dictionary = UPGRADES[id] if UPGRADES.has(id) else {}
+	var title := card.get_node("Body/Title") as Label
+	var description := card.get_node("Body/Description") as Label
+	var glyph := card.get_node("Body/Glyph") as Control
+	title.text = str(data.get("title", id))
+	description.text = str(data.get("description", ""))
+	glyph.set("icon_id", id)
 
-func _input(event: InputEvent) -> void:
-	if not visible_menu:
+func _on_card_pressed(index: int) -> void:
+	if not visible_menu or index < 0 or index >= options.size():
 		return
-	var click_pos: Vector2
-	var is_press: bool = false
-	if event is InputEventMouseButton:
-		var mouse_event := event as InputEventMouseButton
-		is_press = mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT
-		click_pos = mouse_event.position
-	elif event is InputEventScreenTouch:
-		var touch_event := event as InputEventScreenTouch
-		is_press = touch_event.pressed
-		click_pos = touch_event.position
-	if not is_press:
-		return
-	for i in range(card_rects.size()):
-		if card_rects[i].has_point(click_pos):
-			hide_menu()
-			upgrade_chosen.emit(options[i])
-			get_viewport().set_input_as_handled()
-			break
+	var id: String = options[index]
+	hide_menu()
+	upgrade_chosen.emit(id)
 
-func _draw() -> void:
-	if not visible_menu:
-		return
+func _on_card_hover(card: Button, hovered: bool) -> void:
+	card.z_index = 1 if hovered else 0
+	var target := Vector2(1.04, 1.04) if hovered else Vector2.ONE
+	_animate_scale(card, target)
 
-	var screen_size: Vector2 = get_viewport_rect().size
-	var font: Font = ThemeDB.fallback_font
+func _animate_scale(card: Button, target: Vector2) -> void:
+	_center_pivot(card)
+	var tween := _replace_tween(card)
+	tween.tween_property(card, "scale", target, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-	# Fundo escuro semi-transparente
-	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0, 0, 0, 0.78))
+func _replace_tween(card: Button) -> Tween:
+	var index := _cards.find(card)
+	if index < 0:
+		return create_tween()
+	var current: Tween = _tweens[index] as Tween
+	if current != null and current.is_valid():
+		current.kill()
+	var tween := create_tween()
+	_tweens[index] = tween
+	return tween
 
-	# Título
-	draw_string(font, Vector2(screen_size.x / 2.0 - 80.0, screen_size.y / 2.0 - 130.0),
-		"LEVEL UP!", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color.GOLD)
-	draw_string(font, Vector2(screen_size.x / 2.0 - 110.0, screen_size.y / 2.0 - 95.0),
-		"ESCOLHA UMA MELHORIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+func _center_pivot(card: Button) -> void:
+	card.pivot_offset = card.size * 0.5
 
-	# Cartas
-	var mouse_pos: Vector2 = get_local_mouse_position()
-	for i in range(options.size()):
-		var opt: String = options[i]
-		var rect: Rect2 = card_rects[i]
-		var hovered: bool = rect.has_point(mouse_pos)
+func _sink_card(card: Button, down: bool) -> void:
+	var body := card.get_node("Body") as Control
+	var shift := SINK if down else 0.0
+	body.offset_top = _body_top + shift
+	body.offset_bottom = _body_bottom + shift
 
-		# Sombra da carta
-		draw_rect(Rect2(rect.position + Vector2(4, 4), rect.size), Color(0, 0, 0, 0.4))
-
-		# Fundo da carta
-		var bg_color: Color = Color("#1e293b").lightened(0.08) if hovered else Color("#1e293b")
-		draw_rect(rect, bg_color)
-
-		# Borda (dourada se hover, cinza se não)
-		var border_color: Color = Color.GOLD if hovered else Color("#475569")
-		draw_rect(Rect2(rect.position - Vector2(2, 2), rect.size + Vector2(4, 4)), border_color, false, 2.0)
-
-		# Ícone placeholder (círculo centralizado no topo da carta)
-		var icon_center: Vector2 = Vector2(rect.position.x + rect.size.x / 2.0, rect.position.y + 38.0)
-		draw_circle(icon_center, 22.0, Color("#0f172a"))
-		draw_arc(icon_center, 22.0, 0, TAU, 32, border_color, 2.0)
-
-		if UPGRADES.has(opt):
-			var data: Dictionary = UPGRADES[opt]
-
-			# Título do card
-			draw_string(font, Vector2(rect.position.x + 10.0, rect.position.y + 82.0),
-				data["title"], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 13, Color.GOLD)
-
-			# Linha separadora
-			draw_line(
-				Vector2(rect.position.x + 10.0, rect.position.y + 90.0),
-				Vector2(rect.position.x + rect.size.x - 10.0, rect.position.y + 90.0),
-				Color("#334155"), 1.0)
-
-			# Descrição
-			draw_string(font, Vector2(rect.position.x + 10.0, rect.position.y + 110.0),
-				data["description"], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 12, Color.WHITE)
+func _reset_card_visual(card: Button) -> void:
+	var index := _cards.find(card)
+	if index >= 0:
+		var current: Tween = _tweens[index] as Tween
+		if current != null and current.is_valid():
+			current.kill()
+	card.scale = Vector2.ONE
+	card.modulate = Color.WHITE
+	card.z_index = 0
+	_sink_card(card, false)
+	_center_pivot(card)

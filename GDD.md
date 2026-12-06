@@ -25,7 +25,7 @@ Este documento estabelece a visão de design, as mecânicas principais e o escop
 *   **Mobile**: Movimentação por toque lateral ou joystick virtual. **Dois toques rápidos** na tela ativam a habilidade especial.
 
 ### B. Sistema de Combate (Mira Direcional)
-*   **PC**: O jogador controla a direção dos disparos usando a **mira do mouse** (as balas vão na direção do cursor). Os disparos podem ser automáticos ou manuais (clique do mouse).
+*   **PC**: O jogador controla a direção dos disparos usando a **mira do mouse** (as balas vão na direção do cursor). O disparo é automático.
 *   **Mobile**: Os disparos são **automáticos e miram no inimigo mais próximo**, simplificando a jogabilidade de toque para que o jogador use apenas um analógico virtual de movimento e foque no desvio.
 
 ### C. Sistema de XP e Level Up (Upgrade System)

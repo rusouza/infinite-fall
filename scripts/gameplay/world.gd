@@ -34,6 +34,10 @@ const BIRD_FLAP: Array[Texture2D] = [
 const ENEMY_FISH: Texture2D = preload("res://assets/sprites/enemies/fish.png")
 const ENEMY_GHOST: Texture2D = preload("res://assets/sprites/enemies/ghost.png")
 const ENEMY_FLAME: Texture2D = preload("res://assets/sprites/enemies/flame.png")
+const BOSS_ALBATROZ_SCRIPT: GDScript = preload("res://scripts/enemies/boss_albatroz.gd")
+const BOSS_KRAKEN_SCRIPT: GDScript = preload("res://scripts/enemies/boss_kraken.gd")
+const BOSS_GOLEM_SCRIPT: GDScript = preload("res://scripts/enemies/boss_golem.gd")
+const BOSS_DEMON_SCRIPT: GDScript = preload("res://scripts/enemies/boss_demon.gd")
 
 
 
@@ -201,27 +205,27 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("ui_select"):
 		trigger_biome_shift()
 	
-	# Progressão
-	# Velocidade base + incremento + multiplicador do bioma
-	speed = min(speed + SPEED_INCREMENT, MAX_SPEED)
-	var actual_speed: float = speed * biome.get_speed_mult()
-	
-	score_manager.update(delta, actual_speed)
-	
-	biome.update(score_manager.fall_distance, delta, screen_size, game_area, player.position)
-	
-	# Dano por calor no inferno
-	if biome.should_take_heat_damage():
-		take_heat_damage()
-		biome.reset_heat_damage_timer()
-	
-	# Aplica força externa do bioma ao player
-	player.set_external_force(biome.get_current_force())
-	
-	# Atualiza componentes de spawn e movimento
-	spawner.update_spawns(delta, score_manager.fall_distance, biome.get_spawn_mult(), game_area, screen_size)
-	spawner.update_obstacles(actual_speed, biome.get_obstacle_speed())
-	spawner.update_bg_lines(delta, actual_speed, game_area, screen_size)
+	# No boss a queda trava. O bioma só troca quando ele morre.
+	if biome.boss != null:
+		score_manager.update(delta, 0.0)
+		biome.boss.update(delta, screen_size, game_area, player.position, biome.biome_cycle)
+		player.set_external_force(biome.boss.push_force)
+	else:
+		speed = min(speed + SPEED_INCREMENT, MAX_SPEED)
+		var actual_speed: float = speed * biome.get_speed_mult()
+		score_manager.update(delta, actual_speed)
+		biome.update(score_manager.fall_distance, delta, screen_size, game_area, player.position)
+		if biome.is_boss_due():
+			_begin_boss_fight()
+			player.set_external_force(0.0)
+		else:
+			if biome.should_take_heat_damage():
+				take_heat_damage()
+				biome.reset_heat_damage_timer()
+			player.set_external_force(biome.get_current_force())
+			spawner.update_spawns(delta, score_manager.fall_distance, biome.get_spawn_mult(), game_area, screen_size)
+			spawner.update_obstacles(actual_speed, biome.get_obstacle_speed())
+			spawner.update_bg_lines(delta, actual_speed, game_area, screen_size)
 	
 	check_collisions()
 	hud.update_hud(get_hud_data())
@@ -299,7 +303,7 @@ func _recharge_biome_shift(delta: float) -> void:
 		biome_shift_cooldown_timer = 0.0
 
 func trigger_biome_shift() -> void:
-	if game_over or biome_shift_charges <= 0:
+	if game_over or biome.boss != null or biome_shift_charges <= 0:
 		return
 	biome_shift_charges -= 1
 	biome_shift_cooldown_timer = BIOME_SHIFT_COOLDOWN
@@ -342,6 +346,8 @@ func check_collisions() -> void:
 		return
 		
 	var player_rect: Rect2 = player.get_rect()
+	if biome.boss != null and _boss_hits_player(player_rect):
+		return
 	
 	# Verifica colisão com criaturas (inimigos)
 	var enemies: Array = []
@@ -404,7 +410,53 @@ func check_collisions() -> void:
 					take_damage()
 					obstacles.remove_at(i)
 
+func _begin_boss_fight() -> void:
+	biome.clear_active_mobs()
+	spawner.obstacles.clear()
+	var start := Vector2(game_area.position.x + game_area.size.x * 0.5, screen_size.y + 90.0)
+	var hp := biome.boss_hp()
+	var boss_script: GDScript = BOSS_ALBATROZ_SCRIPT
+	match biome.current_biome:
+		biome.BiomeType.OCEANO:
+			boss_script = BOSS_KRAKEN_SCRIPT
+		biome.BiomeType.RUINS:
+			boss_script = BOSS_GOLEM_SCRIPT
+		biome.BiomeType.HELL:
+			boss_script = BOSS_DEMON_SCRIPT
+	biome.boss = boss_script.new(start, hp) as BossBase
+	if biome.boss != null:
+		hud.show_biome_notification(biome.boss.boss_name)
+
+func _defeat_boss() -> void:
+	var defeated: BossBase = biome.boss
+	if defeated == null:
+		return
+	biome.boss = null
+	score_manager.add_bonus(defeated.xp_value)
+	if score_manager.add_xp(defeated.xp_value):
+		trigger_level_up()
+	biome.change_biome(score_manager.fall_distance)
+
+func _boss_hits_player(player_rect: Rect2) -> bool:
+	var boss := biome.boss
+	if boss.body_rect().intersects(player_rect):
+		take_damage(boss.damage)
+		return true
+	for hazard_variant in boss.hazards:
+		var hazard: Dictionary = hazard_variant
+		var damage := int(hazard["damage"])
+		if damage <= 0:
+			continue
+		var rect: Rect2 = hazard["rect"]
+		if rect.intersects(player_rect):
+			take_damage(damage)
+			return true
+	return false
+
 func check_bullet_enemy_collisions() -> void:
+	if biome.boss != null:
+		_damage_boss_with_bullets()
+		return
 	var enemies: Array = []
 	match biome.current_biome:
 		biome.BiomeType.SKY:
@@ -435,6 +487,18 @@ func check_bullet_enemy_collisions() -> void:
 						trigger_level_up()
 					enemies.remove_at(j)
 				break
+
+func _damage_boss_with_bullets() -> void:
+	var boss := biome.boss
+	for i in range(bullets.size() - 1, -1, -1):
+		var bullet_pos: Vector2 = bullets[i].pos
+		if bullet_pos.distance_to(boss.pos) >= boss.hit_radius() + 5.0:
+			continue
+		boss.take_damage(weapon_damage)
+		bullets.remove_at(i)
+		if boss.is_dead():
+			_defeat_boss()
+			return
 
 func trigger_level_up() -> void:
 	var all_upgrades: Array[String] = ["vida", "velocidade_tiro", "tiro_duplo", "dano"]
@@ -494,6 +558,8 @@ func get_aim_screen_position() -> Vector2:
 	return get_global_mouse_position()
 
 func _current_enemies() -> Array:
+	if biome.boss != null:
+		return [biome.boss]
 	match biome.current_biome:
 		biome.BiomeType.SKY:
 			return biome.get_birds()
@@ -558,6 +624,7 @@ func _draw() -> void:
 		return
 	if not render_world_2d:
 		_draw_screen_overlay()
+		_draw_boss_bar()
 		return
 	# Fundo da área de jogo
 	if biome.current_biome == biome.BiomeType.SKY:
@@ -608,6 +675,8 @@ func _draw() -> void:
 		biome.BiomeType.HELL:
 			for flame in biome.get_flames():
 				draw_flame(flame)
+	if biome.boss != null:
+		_draw_boss(biome.boss)
 	
 	# Obstacles
 	var obstacle_color: Color = biome.get_obstacle_color()
@@ -646,6 +715,7 @@ func _draw() -> void:
 	if score_manager.low_mult_active:
 		var rem: float = ceil(score_manager.low_mult_end_time - score_manager.elapsed)
 		_draw_hud_text(Vector2(screen_size.x/2 - 100, 194), "SCORE LENTO! %ds" % rem, 24, Color.YELLOW)
+	_draw_boss_bar()
 
 func draw_sky_gradient() -> void:
 	var steps: int = 20
@@ -796,6 +866,34 @@ func draw_current_indicator() -> void:
 		draw_line(Vector2(ax, arrow_y), Vector2(ax + 15.0 * arrow_dir, arrow_y), arrow_color, 3.0)
 		draw_line(Vector2(ax + 15.0 * arrow_dir, arrow_y), Vector2(ax + 10.0 * arrow_dir, arrow_y - 5.0), arrow_color, 3.0)
 		draw_line(Vector2(ax + 15.0 * arrow_dir, arrow_y), Vector2(ax + 10.0 * arrow_dir, arrow_y + 5.0), arrow_color, 3.0)
+
+func _draw_boss(boss: BossBase) -> void:
+	for hazard_variant in boss.hazards:
+		var hazard: Dictionary = hazard_variant
+		var rect: Rect2 = hazard["rect"]
+		var color: Color = hazard["color"]
+		draw_rect(rect, color)
+	if boss is BossAlbatroz:
+		var albatroz := boss as BossAlbatroz
+		var frame := posmod(int(albatroz.wing_time / TAU * BIRD_FLAP.size()), BIRD_FLAP.size())
+		draw_enemy_sprite(BIRD_FLAP[frame], boss.pos, boss.size, boss.facing, Color.WHITE)
+		return
+	var tex := ENEMY_FISH
+	if biome.current_biome == biome.BiomeType.RUINS:
+		tex = ENEMY_GHOST
+	elif biome.current_biome == biome.BiomeType.HELL:
+		tex = ENEMY_FLAME
+	draw_enemy_sprite(tex, boss.pos, boss.size, boss.facing, boss.tint)
+
+func _draw_boss_bar() -> void:
+	var boss := biome.boss
+	if boss == null or game_over:
+		return
+	var width := 460.0
+	var origin := Vector2(screen_size.x * 0.5 - width * 0.5, 168.0)
+	draw_rect(Rect2(origin, Vector2(width, 18.0)), Color(0, 0, 0, 0.75))
+	draw_rect(Rect2(origin, Vector2(width * boss.get_hp_ratio(), 18.0)), Color(0.92, 0.22, 0.28, 1))
+	_draw_hud_text(origin + Vector2(0, -26), boss.boss_name, 22, Color(0.96, 0.92, 0.82))
 
 func draw_bird(bird: BirdEnemy) -> void:
 	var tex := BIRD_FLAP[0]

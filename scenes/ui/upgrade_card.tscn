@@ -1,0 +1,142 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" uid="uid://dpkjhrlvtm78d" path="res://scripts/ui/upgrade_glyph.gd" id="1_glyph"]
+[ext_resource type="FontFile" uid="uid://fifsegqhk4bh" path="res://assets/fonts/PixelifySans[wght].ttf" id="2_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_bottom = 8.0
+bg_color = Color(0.16, 0.165, 0.22, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.45, 0.42, 0.52, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+expand_margin_bottom = -8.0
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 1
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
+content_margin_bottom = 8.0
+bg_color = Color(0.24, 0.2, 0.14, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.84, 0.28, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+expand_margin_bottom = -8.0
+shadow_color = Color(0.35, 0.24, 0.05, 0.7)
+shadow_size = 1
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pressed"]
+content_margin_top = 8.0
+bg_color = Color(0.12, 0.1, 0.09, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.85, 0.68, 0.2, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+expand_margin_top = -8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus"]
+content_margin_bottom = 8.0
+bg_color = Color(0.16, 0.165, 0.22, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.9, 0.45, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+expand_margin_bottom = -8.0
+shadow_color = Color(0.35, 0.24, 0.05, 0.7)
+shadow_size = 1
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="LabelSettings" id="LabelSettings_title"]
+font = ExtResource("2_font")
+font_size = 24
+font_color = Color(1, 0.86, 0.28, 1)
+shadow_size = 3
+shadow_color = Color(0, 0, 0, 0.9)
+
+[sub_resource type="LabelSettings" id="LabelSettings_body"]
+font = ExtResource("2_font")
+font_size = 20
+font_color = Color(0.95, 0.95, 0.97, 1)
+shadow_size = 2
+shadow_color = Color(0, 0, 0, 0.85)
+
+[node name="UpgradeCard" type="Button"]
+custom_minimum_size = Vector2(220, 380)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_card")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
+text = ""
+
+[node name="Body" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = -26.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Glyph" type="Control" parent="Body"]
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("1_glyph")
+icon_id = "vida"
+
+[node name="Title" type="Label" parent="Body"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+text = "VIDA MÁXIMA"
+label_settings = SubResource("LabelSettings_title")
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Line" type="ColorRect" parent="Body"]
+custom_minimum_size = Vector2(0, 3)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(1, 0.82, 0.28, 0.55)
+
+[node name="Description" type="Label" parent="Body"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+text = "+1 coração máximo"
+label_settings = SubResource("LabelSettings_body")
+horizontal_alignment = 1
+autowrap_mode = 3

@@ -141,7 +141,7 @@ func _process(_delta: float) -> void:
 	if not rig_built:
 		_build_rig()
 	_ensure_scale()
-	if not world.game_over:
+	if not world.game_over and world.biome.boss == null:
 		var step: float = world.speed * world.biome.get_speed_mult() * world.biome.get_obstacle_speed()
 		shaft_scroll += step * scale_factor
 	_sync_environment()
@@ -300,6 +300,7 @@ func _sync_enemies() -> void:
 				var hot := Color(1.0, 0.42, 0.12) if flame.color_shift > 0.5 else Color(1.0, 0.72, 0.28)
 				var flicker: float = 1.0 + sin(flame.flicker_time) * 0.12
 				_place_actor(flame.pos, flame.size * flicker, flame_mesh, hot, 0.7, 1.25, 0.7, 0.45)
+	_sync_boss(biome)
 	_end_birds()
 
 func _sync_zones() -> void:
@@ -384,6 +385,28 @@ func _prepare_bird_meshes(node: Node) -> void:
 			mesh_node.set_surface_override_material(0, copy)
 	for child in node.get_children():
 		_prepare_bird_meshes(child)
+
+func _sync_boss(biome) -> void:
+	var boss = biome.boss
+	if boss == null:
+		return
+	if boss is BossAlbatroz:
+		_place_bird(boss)
+	elif biome.current_biome == Biome.BiomeType.HELL:
+		_place_actor(boss.pos, boss.size, flame_mesh, boss.tint, 0.85, 1.2, 0.7, 0.35)
+	elif biome.current_biome == Biome.BiomeType.RUINS:
+		_place_actor(boss.pos, boss.size, box_mesh, boss.tint, 1.15, 1.05, 0.8, 0.05)
+	else:
+		_place_actor(boss.pos, boss.size, sphere_mesh, boss.tint, 1.3, 0.7, 0.7, 0.15)
+	for hazard_variant in boss.hazards:
+		var hazard: Dictionary = hazard_variant
+		var rect: Rect2 = hazard["rect"]
+		var color: Color = hazard["color"]
+		if rect.size.y >= world.screen_size.y * 0.65:
+			_place_column(rect.position.x, rect.size.x, color)
+		else:
+			var center := rect.position + rect.size * 0.5
+			_place_actor(center, maxf(rect.size.x, rect.size.y), sphere_mesh, color, 1.0, 1.0, 0.7, 0.25)
 
 func _place_bird(bird) -> void:
 	if bird_template == null or props == null:

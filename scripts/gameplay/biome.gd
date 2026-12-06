@@ -24,6 +24,7 @@ var flame_timer: float = 0.0
 var lava_zones: Array = []  # zonas de lava (dano contínuo)
 var lava_timer: float = 0.0
 var heat_damage_timer: float = 0.0  # dano por calor ao longo do tempo
+var boss: BossBase = null
 
 var wind_force: float = 0.0
 var wind_timer: float = 0.0
@@ -314,12 +315,25 @@ func get_biome_for_distance(distance: float) -> BiomeType:
 			biome = type
 	return biome
 
+func is_boss_due() -> bool:
+	return boss == null and distance_in_current_biome >= get_current_biome_duration()
+
+func boss_hp() -> int:
+	return 40 + biome_cycle * 16
+
+func clear_active_mobs() -> void:
+	birds.clear()
+	fishes.clear()
+	ghosts.clear()
+	flames.clear()
+	collapse_zones.clear()
+	lava_zones.clear()
+
 func update(distance: float, delta: float, screen_size: Vector2, game_area: Rect2, player_pos: Vector2):
 	distance_in_current_biome = distance - last_biome_change_distance
-	
-	# Verifica se deve mudar de bioma
-	if distance_in_current_biome >= get_current_biome_duration():
-		change_biome(distance)
+	# O boss trava a troca. O mundo só chama change_biome quando ele morre.
+	if boss != null or is_boss_due():
+		return
 	
 	# Atualiza mobs do bioma
 	match current_biome:
@@ -339,7 +353,8 @@ func change_biome(distance: float):
 	distance_in_current_biome = 0.0
 	
 	# Limpa mobs
-	birds.clear()
+	clear_active_mobs()
+	boss = null
 	bird_timer = 0.0
 	fishes.clear()
 	fish_timer = 0.0
@@ -645,6 +660,7 @@ func reset():
 	last_biome_change_distance = 0.0
 	is_first_cycle = true
 	first_cycle_index = 0
+	boss = null
 	birds.clear()
 	bird_timer = 0.0
 	fishes.clear()

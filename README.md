@@ -32,7 +32,7 @@ Para o design completo, veja o [GDD.md](GDD.md).
 ### PC
 - Movimento lateral: `A`/`D` ou setas
 - Habilidade especial (Mutação Dimensional): `Espaço`
-- Mira e disparo: Mouse (disparo automático ou manual)
+- Mira: Mouse (as balas vão na direção do cursor). O disparo é automático.
 
 ### Mobile
 - Movimento: Toque lateral ou joystick virtual

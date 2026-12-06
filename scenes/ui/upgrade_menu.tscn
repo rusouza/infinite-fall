@@ -1,7 +1,156 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=8 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/upgrade_menu.gd" id="1_upgmenu"]
+[ext_resource type="Script" uid="uid://c3a28d8wo75ln" path="res://scripts/ui/upgrade_menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/upgrade_card.tscn" id="2_card"]
+[ext_resource type="FontFile" uid="uid://mlxbp3ljqqqo" path="res://assets/fonts/PressStart2P-Regular.ttf" id="3_titlefont"]
+[ext_resource type="FontFile" uid="uid://fifsegqhk4bh" path="res://assets/fonts/PixelifySans[wght].ttf" id="4_bodyfont"]
 
-[node name="UpgradeMenu" type="Node2D"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_window"]
+bg_color = Color(0.101961, 0.101961, 0.141176, 0.96)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.84, 0.28, 0.95)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 12
+
+[sub_resource type="LabelSettings" id="LabelSettings_title"]
+font = ExtResource("3_titlefont")
+font_size = 32
+font_color = Color(1, 0.86, 0.28, 1)
+shadow_size = 4
+shadow_color = Color(0, 0, 0, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_subtitle"]
+font = ExtResource("4_bodyfont")
+font_size = 22
+font_color = Color(0.9, 0.91, 0.95, 1)
+
+[node name="UpgradeMenu" type="Control"]
 process_mode = 3
-script = ExtResource("1_upgmenu")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_menu")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0, 0, 0, 0.74)
+
+[node name="Window" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -490.0
+offset_top = -350.0
+offset_right = 490.0
+offset_bottom = 350.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_window")
+
+[node name="Margin" type="MarginContainer" parent="Window"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="Column" type="VBoxContainer" parent="Window/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Window/Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+text = "LEVEL UP!"
+label_settings = SubResource("LabelSettings_title")
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Window/Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+text = "ESCOLHA UMA MELHORIA"
+label_settings = SubResource("LabelSettings_subtitle")
+horizontal_alignment = 1
+
+[node name="Rule" type="ColorRect" parent="Window/Margin/Column"]
+custom_minimum_size = Vector2(220, 4)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(1, 0.82, 0.28, 0.85)
+
+[node name="Cards" type="HBoxContainer" parent="Window/Margin/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Card0" parent="Window/Margin/Column/Cards" instance=ExtResource("2_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Glyph" parent="Window/Margin/Column/Cards/Card0/Body"]
+icon_id = "vida"
+
+[node name="Title" parent="Window/Margin/Column/Cards/Card0/Body"]
+text = "VIDA MÁXIMA"
+
+[node name="Description" parent="Window/Margin/Column/Cards/Card0/Body"]
+text = "+1 coração máximo"
+
+[node name="Card1" parent="Window/Margin/Column/Cards" instance=ExtResource("2_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Glyph" parent="Window/Margin/Column/Cards/Card1/Body"]
+icon_id = "velocidade_tiro"
+
+[node name="Title" parent="Window/Margin/Column/Cards/Card1/Body"]
+text = "CADÊNCIA"
+
+[node name="Description" parent="Window/Margin/Column/Cards/Card1/Body"]
+text = "+25% na velocidade de disparo"
+
+[node name="Card2" parent="Window/Margin/Column/Cards" instance=ExtResource("2_card")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Glyph" parent="Window/Margin/Column/Cards/Card2/Body"]
+icon_id = "tiro_duplo"
+
+[node name="Title" parent="Window/Margin/Column/Cards/Card2/Body"]
+text = "TIRO DUPLO"
+
+[node name="Description" parent="Window/Margin/Column/Cards/Card2/Body"]
+text = "Dispara +1 bala em cone"
