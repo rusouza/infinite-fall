@@ -14,7 +14,7 @@ const SettingsScript := preload("res://scripts/ui/settings.gd")
 @onready var settings_button: Button = $Panel/VBox/SettingsButton
 @onready var exit_button: Button = $Panel/VBox/ExitButton
 @onready var settings_panel: Panel = $SettingsPanel
-@onready var fullscreen_check: CheckButton = $SettingsPanel/VBox/Fullscreen
+@onready var screen_mode: OptionButton = $SettingsPanel/VBox/ScreenMode
 @onready var status_label: Label = $Panel/VBox/StatusLabel
 
 func _ready() -> void:
@@ -25,7 +25,8 @@ func _ready() -> void:
 	restart_button.pressed.connect(_on_restart_pressed)
 	settings_button.pressed.connect(_on_settings_pressed)
 	exit_button.pressed.connect(_on_exit_pressed)
-	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
+	SettingsScript.prepare_screen_mode(screen_mode)
+	screen_mode.item_selected.connect(_on_screen_mode_selected)
 	$SettingsPanel/VBox/BackButton.pressed.connect(_on_settings_back)
 
 func show_menu() -> void:
@@ -55,15 +56,15 @@ func _on_restart_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	settings_requested.emit()
-	fullscreen_check.set_pressed_no_signal(SettingsScript.is_fullscreen())
+	SettingsScript.prepare_screen_mode(screen_mode)
 	_show_settings(true)
 
 func _on_settings_back() -> void:
 	_show_settings(false)
 	resume_button.grab_focus()
 
-func _on_fullscreen_toggled(enabled: bool) -> void:
-	SettingsScript.set_fullscreen(enabled)
+func _on_screen_mode_selected(index: int) -> void:
+	SettingsScript.set_fullscreen(index == SettingsScript.FULLSCREEN_INDEX)
 
 func _on_exit_pressed() -> void:
 	hide_menu()

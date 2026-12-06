@@ -38,6 +38,18 @@ var bird_used: int = 0
 var bird_near_rest := Vector3.ZERO
 var bird_far_rest := Vector3.ZERO
 
+const FX_BURST_POOL := 12
+const FX_STREAM_POOL := 12
+const FX_COLUMN_MIN_HEIGHT := 480.0
+var _fx_ready: bool = false
+var _fx_bursts: Array[CPUParticles3D] = []
+var _fx_streams: Array[CPUParticles3D] = []
+var _fx_burst_cursor: int = 0
+var _fx_stream_kind: PackedStringArray = PackedStringArray()
+var _fx_mesh: QuadMesh
+var _fx_material: StandardMaterial3D
+var _fx_ramp: Gradient
+
 func setup(world_node) -> void:
 	world = world_node
 
@@ -154,6 +166,7 @@ func _process(_delta: float) -> void:
 	_sync_bullets()
 	_end()
 	_sync_player_and_laser()
+	_sync_fx()
 
 func aim_screen_position() -> Vector2:
 	var fall_camera := _fall_camera()
@@ -503,3 +516,196 @@ func _material(color: Color, transparent: bool, emission: float) -> StandardMate
 		mat.emission_energy_multiplier = emission
 	materials[key] = mat
 	return mat
+
+
+func _sync_fx() -> void:
+	if world == null or scale_factor <= 0.0:
+		return
+	_ensure_fx()
+	var fx_node: Node = world.get_node_or_null("Fx")
+	if fx_node != null:
+		var pending: Variant = fx_node.get("feed")
+		if pending is Array:
+			var items: Array = pending
+			if not items.is_empty():
+				for item_variant in items:
+					if item_variant is Dictionary:
+						var item: Dictionary = item_variant
+						var pos: Vector2 = item.get("pos", Vector2.ZERO)
+						var color: Color = item.get("color", Color.WHITE)
+						_spawn_fx_burst(pos, color)
+				fx_node.set("feed", [])
+	var boss_alive: bool = not world.game_over and world.biome != null and world.biome.boss != null
+	if not boss_alive:
+		_silence_fx_streams()
+		return
+	var hazards: Array = world.biome.boss.hazards
+	var used := mini(hazards.size(), FX_STREAM_POOL)
+	for i in used:
+		var item: Variant = hazards[i]
+		if not (item is Dictionary):
+			_silence_fx_stream(i)
+			continue
+		var hazard: Dictionary = item
+		var rect: Rect2 = hazard.get("rect", Rect2())
+		var color: Color = hazard.get("color", Color.WHITE)
+		var damage := int(hazard.get("damage", 1))
+		var column := rect.size.y >= FX_COLUMN_MIN_HEIGHT
+		var kind := ("c%d" if column else "b%d") % (1 if damage > 0 else 0)
+		var particles := _fx_streams[i]
+		var center := rect.position + rect.size * 0.5
+		particles.position = _map(center, 0.28)
+		particles.color = color
+		particles.visible = true
+		if _fx_stream_kind[i] != kind or not particles.emitting:
+			_fx_stream_kind[i] = kind
+			if column:
+				_tune_fx_column(particles, rect, damage)
+			else:
+				_tune_fx_blob(particles, rect, damage)
+			particles.restart()
+		else:
+			particles.emitting = true
+	for i in range(used, FX_STREAM_POOL):
+		if _fx_stream_kind[i] != "":
+			_silence_fx_stream(i)
+
+
+func _ensure_fx() -> void:
+	if _fx_ready:
+		return
+	_fx_mesh = QuadMesh.new()
+	_fx_mesh.size = Vector2(0.16, 0.16)
+	_fx_material = StandardMaterial3D.new()
+	_fx_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_fx_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_fx_material.vertex_color_use_as_albedo = true
+	_fx_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_fx_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_fx_material.albedo_color = Color.WHITE
+	_fx_mesh.material = _fx_material
+	_fx_ramp = Gradient.new()
+	_fx_ramp.set_color(0, Color(1, 1, 1, 1))
+	_fx_ramp.set_color(1, Color(1, 1, 1, 0))
+	_fx_ramp.add_point(0.45, Color(1, 1, 1, 0.9))
+	for i in FX_STREAM_POOL:
+		_fx_streams.append(_make_fx_particles(false, "FxStream%d" % i))
+		_fx_stream_kind.append("")
+	for i in FX_BURST_POOL:
+		var burst := _make_fx_particles(true, "FxBurst%d" % i)
+		_tune_fx_burst(burst)
+		_fx_bursts.append(burst)
+	_fx_ready = true
+
+
+func _make_fx_particles(one_shot: bool, node_name: String) -> CPUParticles3D:
+	var particles := CPUParticles3D.new()
+	particles.name = node_name
+	particles.one_shot = one_shot
+	particles.emitting = false
+	particles.visible = false
+	particles.local_coords = true
+	particles.mesh = _fx_mesh
+	particles.material_override = _fx_material
+	particles.color_ramp = _fx_ramp
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(particles)
+	return particles
+
+
+func _spawn_fx_burst(pos: Vector2, color: Color) -> void:
+	var particles := _fx_bursts[_fx_burst_cursor]
+	_fx_burst_cursor = (_fx_burst_cursor + 1) % FX_BURST_POOL
+	particles.position = _map(pos, 0.28)
+	particles.color = color
+	particles.visible = true
+	particles.restart()
+
+
+func _silence_fx_streams() -> void:
+	for i in _fx_streams.size():
+		if _fx_stream_kind[i] != "" or _fx_streams[i].emitting or _fx_streams[i].visible:
+			_silence_fx_stream(i)
+
+
+func _silence_fx_stream(index: int) -> void:
+	var particles := _fx_streams[index]
+	particles.emitting = false
+	particles.visible = false
+	_fx_stream_kind[index] = ""
+
+
+func _tune_fx_burst(particles: CPUParticles3D) -> void:
+	particles.amount = 18
+	particles.lifetime = 0.45
+	particles.one_shot = true
+	particles.explosiveness = 0.9
+	particles.preprocess = 0.0
+	particles.randomness = 0.45
+	particles.lifetime_randomness = 0.2
+	particles.direction = Vector3(0, 1, 0)
+	particles.spread = 180.0
+	particles.gravity = Vector3(0, -280.0 * scale_factor, 0)
+	particles.initial_velocity_min = 80.0 * scale_factor
+	particles.initial_velocity_max = 230.0 * scale_factor
+	particles.damping_min = 1.2
+	particles.damping_max = 2.4
+	particles.scale_amount_min = 0.4
+	particles.scale_amount_max = 0.9
+	particles.visibility_aabb = AABB(Vector3(-1.2, -1.2, -0.4), Vector3(2.4, 2.4, 0.8))
+
+
+func _tune_fx_column(particles: CPUParticles3D, rect: Rect2, damage: int) -> void:
+	var count := clampi(int(rect.size.x / 2.5), 32, 96)
+	if damage <= 0:
+		count = maxi(int(float(count) * 0.45), 8)
+	var half := rect.size * scale_factor * 0.5
+	particles.amount = count
+	particles.lifetime = 0.95
+	particles.one_shot = false
+	particles.explosiveness = 0.0
+	particles.preprocess = 0.4
+	particles.randomness = 0.3
+	particles.lifetime_randomness = 0.35
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particles.emission_box_extents = Vector3(maxf(half.x, 0.02), maxf(half.y, 0.02), 0.04)
+	particles.direction = Vector3(0, 1, 0)
+	particles.spread = 16.0
+	particles.gravity = Vector3(0, 28.0 * scale_factor, 0)
+	var slow := 22.0 if damage <= 0 else 46.0
+	var fast := 64.0 if damage <= 0 else 130.0
+	particles.initial_velocity_min = slow * scale_factor
+	particles.initial_velocity_max = fast * scale_factor
+	particles.damping_min = 0.15
+	particles.damping_max = 0.55
+	particles.scale_amount_min = 0.45
+	particles.scale_amount_max = 0.95
+	var pad := Vector3(0.35, 0.9, 0.2)
+	var box := Vector3(maxf(half.x, 0.02), maxf(half.y, 0.02), 0.04) + pad
+	particles.visibility_aabb = AABB(-box, box * 2.0)
+
+
+func _tune_fx_blob(particles: CPUParticles3D, rect: Rect2, damage: int) -> void:
+	var radius := maxf(rect.size.x, rect.size.y) * 0.5 * scale_factor
+	particles.amount = 16 if damage > 0 else 8
+	particles.lifetime = 0.5
+	particles.one_shot = false
+	particles.explosiveness = 0.15
+	particles.preprocess = 0.12
+	particles.randomness = 0.4
+	particles.lifetime_randomness = 0.25
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = maxf(radius, 0.03)
+	particles.direction = Vector3(0, 1, 0)
+	particles.spread = 180.0
+	particles.gravity = Vector3(0, -30.0 * scale_factor, 0)
+	var slow := 8.0 if damage <= 0 else 18.0
+	var fast := 32.0 if damage <= 0 else 72.0
+	particles.initial_velocity_min = slow * scale_factor
+	particles.initial_velocity_max = fast * scale_factor
+	particles.damping_min = 0.6
+	particles.damping_max = 1.4
+	particles.scale_amount_min = 0.35
+	particles.scale_amount_max = 0.75
+	var reach := maxf(radius, 0.03) + 0.55
+	particles.visibility_aabb = AABB(Vector3(-reach, -reach, -0.3), Vector3(reach * 2.0, reach * 2.0, 0.6))

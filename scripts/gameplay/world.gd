@@ -38,6 +38,7 @@ const BOSS_ALBATROZ_SCRIPT: GDScript = preload("res://scripts/enemies/boss_albat
 const BOSS_KRAKEN_SCRIPT: GDScript = preload("res://scripts/enemies/boss_kraken.gd")
 const BOSS_GOLEM_SCRIPT: GDScript = preload("res://scripts/enemies/boss_golem.gd")
 const BOSS_DEMON_SCRIPT: GDScript = preload("res://scripts/enemies/boss_demon.gd")
+const FX_SCRIPT: GDScript = preload("res://scripts/vfx/fx.gd")
 
 
 
@@ -63,6 +64,7 @@ var spawner: Spawner
 var upgrade_menu: UpgradeMenu
 var pause_menu: PauseMenu
 var coin_draw: Node2D
+var fx: Node2D
 
 # Gancho do modo 3D. No 2D os dois ficam no padrão e este caminho não roda.
 var render_world_2d: bool = true
@@ -129,6 +131,10 @@ func _ready() -> void:
 	coin_draw.name = "CoinDraw"
 	add_child(coin_draw)
 	coin_draw.visible = render_world_2d
+	fx = FX_SCRIPT.new()
+	fx.name = "Fx"
+	add_child(fx)
+	fx.visible = render_world_2d
 
 func _on_biome_changed(biome_name: String) -> void:
 	RenderingServer.set_default_clear_color(biome.get_background_color())
@@ -145,6 +151,8 @@ func _process(delta: float) -> void:
 		player.visible = false
 		if coin_draw:
 			coin_draw.queue_redraw()
+		if fx:
+			fx.call("stop")
 		hud.show_game_over(score_manager.get_total_score(), score_manager.fall_distance, int(score_manager.elapsed), score_manager.level, biome.get_current_name())
 		queue_redraw()
 		return
@@ -227,6 +235,7 @@ func _process(delta: float) -> void:
 			spawner.update_obstacles(actual_speed, biome.get_obstacle_speed())
 			spawner.update_bg_lines(delta, actual_speed, game_area, screen_size)
 	
+	_sync_fx()
 	check_collisions()
 	hud.update_hud(get_hud_data())
 	hud.set_biome_shift_status(biome_shift_charges, BIOME_SHIFT_MAX_CHARGES)
@@ -341,6 +350,22 @@ func get_hud_data() -> Dictionary:
 		"xp_needed": score_manager.xp_needed
 	}
 
+func _sync_fx() -> void:
+	if fx == null:
+		return
+	if biome.boss != null:
+		fx.call("sync_hazards", biome.boss.hazards)
+	else:
+		fx.call("sync_hazards", [])
+
+
+func _fx_burst_pickup(obs, bad: bool) -> void:
+	if fx == null:
+		return
+	var center := Vector2(float(obs.x) + float(obs.w) * 0.5, float(obs.y) + float(obs.h) * 0.5)
+	fx.call("burst_coin", center, bad)
+
+
 func check_collisions() -> void:
 	if hit_cooldown > 0:
 		return
@@ -394,9 +419,11 @@ func check_collisions() -> void:
 		if player_rect.intersects(obs_rect):
 			match obs.type:
 				"coin":
+					_fx_burst_pickup(obs, false)
 					score_manager.add_bonus(200)
 					obstacles.remove_at(i)
 				"badcoin":
+					_fx_burst_pickup(obs, true)
 					score_manager.activate_low_multiplier()
 					obstacles.remove_at(i)
 				"swap":
@@ -549,6 +576,8 @@ func reset_game() -> void:
 	spawner.reset()
 	biome.reset()
 	bullets.clear()
+	if fx:
+		fx.call("stop")
 	
 	hud.hide_game_over()
 
