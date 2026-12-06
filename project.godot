@@ -15,20 +15,24 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Infinite Fall"
-config/version="0.4.3"
+config/version="0.4.4"
 run/main_scene="uid://nhmk14pkqty2"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="uid://cdp4xkiauot1n"
 
 [display]
 
-window/size/viewport_width=720
-window/size/viewport_height=1280
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=720
+window/size/window_height_override=1280
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/handheld/orientation=1
-window/size/window_width_override=720
-window/size/window_height_override=1280
+
+[autoload]
+
+DisplayFit="*res://scripts/ui/display_fit.gd"
 
 [editor_plugins]
 
@@ -41,6 +45,7 @@ pointing/emulate_mouse_from_touch=false
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

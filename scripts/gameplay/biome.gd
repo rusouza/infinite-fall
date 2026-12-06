@@ -571,15 +571,15 @@ func update_ocean(delta: float, screen_size: Vector2, game_area: Rect2, player_p
 		var fish: FishEnemy = fishes[i]
 		fish.update(delta, screen_size, game_area, player_pos, biome_cycle)
 		
-		if fish.pos.x < -60 or fish.pos.x > screen_size.x + 60:
+		if fish.pos.x < game_area.position.x - 80.0 or fish.pos.x > game_area.end.x + 80.0:
 			fishes.remove_at(i)
 
-func spawn_fish(screen_size: Vector2, _game_area: Rect2):
+func spawn_fish(_screen_size: Vector2, game_area: Rect2):
 	var from_left: bool = randf() > 0.5
 	var base_speed: float = 2.0 if biome_cycle == 0 else 4.0
 	
-	var start_x: float = -40.0 if from_left else screen_size.x + 40.0
-	var start_y: float = randf_range(100.0, screen_size.y - 150.0)
+	var start_x: float = game_area.position.x - 40.0 if from_left else game_area.end.x + 40.0
+	var start_y: float = randf_range(game_area.position.y + 80.0, game_area.end.y - 120.0)
 	var fish_speed: float = randf_range(base_speed, base_speed + 3.0)
 	var fish_direction: float = 1.0 if from_left else -1.0
 	var fish_size: float = randf_range(25.0, 45.0)
@@ -623,13 +623,13 @@ func update_birds(delta: float, screen_size: Vector2, game_area: Rect2, player_p
 		var bird: BirdEnemy = birds[i]
 		bird.update(delta, screen_size, game_area, player_pos, biome_cycle)
 		
-		if bird.pos.x < -50 or bird.pos.x > screen_size.x + 50:
+		if bird.pos.x < game_area.position.x - 70.0 or bird.pos.x > game_area.end.x + 70.0:
 			birds.remove_at(i)
 			
-func spawn_bird(screen_size: Vector2, _game_area: Rect2):
+func spawn_bird(_screen_size: Vector2, game_area: Rect2):
 	var from_left = randf() > 0.5
-	var start_x: float = -30.0 if from_left else screen_size.x + 30.0
-	var start_y: float = randf_range(50.0, screen_size.y - 100.0)
+	var start_x: float = game_area.position.x - 30.0 if from_left else game_area.end.x + 30.0
+	var start_y: float = randf_range(game_area.position.y + 40.0, game_area.end.y - 80.0)
 	var bird_speed: float = randf_range(2.0, 5.0)
 	var bird_direction: float = 1.0 if from_left else -1.0
 	var bird_size: float = randf_range(30.0, 50.0)

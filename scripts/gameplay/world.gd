@@ -4,13 +4,13 @@ const INITIAL_SPEED: float = 4.0
 const SPEED_INCREMENT: float = 0.0006
 const MAX_SPEED: float = 20.0
 const SWAP_DURATION: float = 15.0
-const MAX_LIVES: int = 4
+const MAX_LIVES: int = 10
 # A tela inteira é a área de queda. O HUD fica por cima, nos cantos.
 const BORDER_WIDTH: int = 0
 
 var speed: float = INITIAL_SPEED
 var game_over: bool = false
-var lives: int = MAX_LIVES
+var lives: int = 4
 var hit_cooldown: float = 0.0
 var hit_cooldown_duration: float = 0.5  # invulnerabilidade após levar dano
 
@@ -39,6 +39,7 @@ const BOSS_KRAKEN_SCRIPT: GDScript = preload("res://scripts/enemies/boss_kraken.
 const BOSS_GOLEM_SCRIPT: GDScript = preload("res://scripts/enemies/boss_golem.gd")
 const BOSS_DEMON_SCRIPT: GDScript = preload("res://scripts/enemies/boss_demon.gd")
 const FX_SCRIPT: GDScript = preload("res://scripts/vfx/fx.gd")
+const SHAFT_FRAME: GDScript = preload("res://scripts/gameplay/shaft_frame.gd")
 
 
 
@@ -74,6 +75,11 @@ func _ready() -> void:
 	# Sprites suaves. O filtro do projeto é nearest; filhos em CanvasLayer não herdam isto.
 	texture_filter = TEXTURE_FILTER_LINEAR
 	screen_size = get_viewport_rect().size
+	var shaft: Control = SHAFT_FRAME.new() as Control
+	shaft.name = "ShaftFrame"
+	$CanvasLayer.add_child(shaft)
+	$CanvasLayer.move_child(shaft, 0)
+	shaft.call("setup", self)
 	
 	# Instancia componentes
 	score_manager = preload("res://scripts/gameplay/score_manager.gd").new()
@@ -93,20 +99,21 @@ func _ready() -> void:
 			await get_tree().process_frame
 			safe_margins = safe_container.get_safe_margins()
 			
-	# Ajusta game_area considerando safe area + bordas do HUD
-	var left_margin: float = BORDER_WIDTH + safe_margins.left
-	var right_margin: float = BORDER_WIDTH + safe_margins.right
+	# O poço é a faixa central. As laterais da tela ficam com o cenário fixo.
+	var side: float = SHAFT_FRAME.side_width(screen_size.x)
 	var top_margin: float = safe_margins.top
 	var bottom_margin: float = safe_margins.bottom
-
-	game_area = Rect2(
-		left_margin,
-		top_margin,
-		screen_size.x - left_margin - right_margin,
-		screen_size.y - top_margin - bottom_margin
-	)
+	game_area = SHAFT_FRAME.well_rect(screen_size, top_margin, bottom_margin)
+	if safe_margins.left > side or safe_margins.right > side:
+		var left_margin: float = maxf(side, BORDER_WIDTH + safe_margins.left)
+		var right_margin: float = maxf(side, BORDER_WIDTH + safe_margins.right)
+		game_area = Rect2(
+			left_margin,
+			top_margin,
+			screen_size.x - left_margin - right_margin,
+			screen_size.y - top_margin - bottom_margin
+		)
 	
-	RenderingServer.set_default_clear_color(Color("#0a0a0a"))
 	hud.restart_game.connect(_on_restart)
 	hud.exit_menu.connect(_on_exit_to_menu)
 	hud.set_borders(BORDER_WIDTH, screen_size)
@@ -137,8 +144,8 @@ func _ready() -> void:
 	fx.visible = render_world_2d
 
 func _on_biome_changed(biome_name: String) -> void:
-	RenderingServer.set_default_clear_color(biome.get_background_color())
 	hud.show_biome_notification(biome_name)
+	queue_redraw()
 
 func _on_restart() -> void:
 	reset_game()
@@ -291,8 +298,9 @@ func _input(event: InputEvent) -> void:
 func apply_upgrade(type: String) -> void:
 	match type:
 		"vida":
-			player_max_lives += 1
-			lives = min(lives + 1, player_max_lives)
+			if player_max_lives < MAX_LIVES:
+				player_max_lives += 1
+				lives = min(lives + 1, player_max_lives)
 		"velocidade_tiro":
 			weapon_fire_rate_mult += 0.25
 		"tiro_duplo":
@@ -430,7 +438,7 @@ func check_collisions() -> void:
 					player.swap_controls(SWAP_DURATION)
 					obstacles.remove_at(i)
 				"heart":
-					if lives < MAX_LIVES:
+					if lives < player_max_lives:
 						lives += 1
 					obstacles.remove_at(i)
 				"normal":
@@ -655,7 +663,7 @@ func _draw() -> void:
 		_draw_screen_overlay()
 		_draw_boss_bar()
 		return
-	# Fundo da área de jogo
+	# Fundo da coluna. As barras pretas do PC ficam fora deste viewport.
 	if biome.current_biome == biome.BiomeType.SKY:
 		draw_sky_gradient()
 	else:
@@ -748,7 +756,7 @@ func _draw() -> void:
 
 func draw_sky_gradient() -> void:
 	var steps: int = 20
-	var step_height: float = game_area.size.y / steps
+	var step_height: float = game_area.size.y / float(steps)
 	
 	# Cores do gradiente (topo claro → fundo escuro)
 	var top_color: Color = Color("#4a90c2")     # azul claro
@@ -762,12 +770,7 @@ func draw_sky_gradient() -> void:
 	for i in range(steps):
 		var t: float = float(i) / steps
 		var color: Color = top_color.lerp(bottom_color, t)
-		var rect: Rect2 = Rect2(
-			game_area.position.x,
-			game_area.position.y + i * step_height,
-			game_area.size.x,
-			step_height + 1  # +1 evita gaps
-		)
+		var rect: Rect2 = Rect2(game_area.position.x, game_area.position.y + i * step_height, game_area.size.x, step_height + 1.0)
 		draw_rect(rect, color)
 
 func draw_player_halo() -> void:

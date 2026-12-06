@@ -5,8 +5,6 @@ var border_width: float
 var screen_size: Vector2
 
 @onready var left_panel: Control = $LeftPanel
-@onready var right_panel: Control = $RightPanel
-
 @onready var safe_area_margin_container: MarginContainer = $SafeAreaMarginContainer
 @export var score_label : Label
 @onready var timer_label: Label = $LeftPanel/TimerLabel
@@ -16,7 +14,6 @@ var screen_size: Vector2
 @onready var biome_label: Label = $BiomeLabel
 @onready var hearts: Control = $LeftPanel/VBoxLeft/LivesContainer/HeartsDisplay
 @onready var distance_label: Label = $RightPanel/VBoxRight/DistanceLabel
-@onready var xp_row: VBoxContainer = $XpRow
 @onready var level_label: Label = $XpRow/LevelBadge/LevelLabel
 @onready var xp_bar: ProgressBar = $XpRow/XpBar
 @onready var xp_value: Label = $XpRow/XpBar/XpValue
@@ -86,31 +83,8 @@ func save_best_scores():
 func set_borders(_width: float, size: Vector2):
 	border_width = _width
 	screen_size = size
-
-	# O HUD flutua nos cantos da tela inteira, no 2D e no 3D.
-	left_panel.position = Vector2(16, 10)
-	left_panel.size = Vector2(240, 200)
-
-	var right_w := 230.0
-	right_panel.position = Vector2(size.x - right_w - 16.0, 8.0)
-	right_panel.size = Vector2(right_w, 160.0)
-
-	var cluster_w := 460.0
-	var cluster_x := (size.x - cluster_w) * 0.5
-	xp_row.position = Vector2(cluster_x, 8.0)
-	xp_row.size = Vector2(cluster_w, 100.0)
-	biome_label.position = Vector2(cluster_x, 112.0)
-	biome_label.size = Vector2(cluster_w, 36.0)
-
-	var ability_side := 132.0
-	biome_shift.position = Vector2(size.x - ability_side - 28.0, size.y - ability_side - 36.0)
-	biome_shift.size = Vector2(ability_side, ability_side)
-	queue_redraw()
-	
-	biome_notification.position = Vector2(size.x * 0.5 - 300.0, size.y * 0.42)
-	biome_notification.size = Vector2(600.0, 48.0)
-	#game_over_panel.position = Vector2(border_width, 0)
-	#game_over_panel.size = Vector2(size.x - border_width * 2, size.y)
+	left_panel.position = Vector2(8, 10)
+	left_panel.size = Vector2(180, 200)
 
 func set_biome_shift_status(charges: int, max_charges: int) -> void:
 	_biome_shift_ready = charges > 0
@@ -137,7 +111,7 @@ func show_damage_notification():
 	tween.tween_callback(func(): damage_notification.visible = false)
 
 func update_hud(data: Dictionary):
-	biome_label.text = data.biome
+	biome_label.call("set_biome", data.biome)
 	distance_label.text = "%06dm" % int(data.get("distance", 0))
 	level_label.text = "LVL %d" % int(data.get("level", 1))
 	var needed := float(data.get("xp_needed", 100.0))

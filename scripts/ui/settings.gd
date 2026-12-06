@@ -73,3 +73,4 @@ static func apply_fullscreen(enabled: bool) -> void:
 	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != mode:
 		DisplayServer.window_set_mode(mode)
+	preload("res://scripts/ui/display_fit.gd").apply_layout()

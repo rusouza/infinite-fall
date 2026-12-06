@@ -33,7 +33,7 @@ func _draw() -> void:
 	for i in max_lives:
 		var col := i % cols
 		var row := int(float(i) / float(cols))
-		var x := 2.0 + float(col) * (heart_w + gap)
+		var x := float(col) * (heart_w + gap)
 		var y := 2.0 + float(row) * (heart_h + 6.0)
 		var filled := i < lives
 		var color := Color(0.95, 0.18, 0.32)
