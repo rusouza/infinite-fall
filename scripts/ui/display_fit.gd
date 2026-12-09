@@ -12,7 +12,7 @@ static func apply_layout() -> void:
 	if tree == null:
 		return
 	var window := tree.root
-	var mobile := OS.has_feature("mobile")
+	var mobile := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	if mobile:
 		window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	else:

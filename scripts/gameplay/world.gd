@@ -132,7 +132,7 @@ func _ready() -> void:
 	hud.pause_requested.connect(_try_open_pause)
 	hud.biome_shift_requested.connect(_on_biome_shift_requested)
 	# Analógico só no export mobile. No PC o clique não pode virar movimento.
-	hud.set_touch_joystick_enabled(OS.has_feature("mobile"))
+	hud.set_touch_joystick_enabled(MobileDetector.is_mobile)
 	
 	# Posiciona player no centro da área de jogo
 	player.setup(game_area)
@@ -617,7 +617,7 @@ func _current_enemies() -> Array:
 	return []
 
 func _aim_direction(player_center: Vector2) -> Vector2:
-	if not OS.has_feature("mobile"):
+	if not MobileDetector.is_mobile:
 		var aim_delta: Vector2 = get_aim_screen_position() - player_center
 		if aim_delta.length_squared() > 1.0:
 			return aim_delta.normalized()
