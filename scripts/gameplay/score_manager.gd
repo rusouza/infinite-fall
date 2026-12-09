@@ -37,7 +37,7 @@ func update(delta: float, actual_speed: float) -> void:
 		low_mult_active = false
 		score_mult = 1.0
 		
-	fall_distance += actual_speed * score_mult / 16.0
+	fall_distance += actual_speed * score_mult / 16.0 * delta * 60.0
 
 func get_total_score() -> int:
 	return int(fall_distance + bonus_score)

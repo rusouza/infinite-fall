@@ -230,7 +230,7 @@ func _process(delta: float) -> void:
 		biome.boss.update(delta, screen_size, game_area, player.position, biome.biome_cycle)
 		player.set_external_force(biome.boss.push_force)
 	else:
-		speed = min(speed + SPEED_INCREMENT, MAX_SPEED)
+		speed = min(speed + SPEED_INCREMENT * delta * 60.0, MAX_SPEED)
 		var actual_speed: float = speed * biome.get_speed_mult()
 		score_manager.update(delta, actual_speed)
 		biome.update(score_manager.fall_distance, delta, screen_size, game_area, player.position)
@@ -244,7 +244,7 @@ func _process(delta: float) -> void:
 			player.set_external_force(biome.get_current_force())
 			spawner.rock_mode = biome.current_biome == biome.BiomeType.OCEANO
 			spawner.update_spawns(delta, score_manager.fall_distance, biome.get_spawn_mult(), game_area, screen_size)
-			spawner.update_obstacles(actual_speed, biome.get_obstacle_speed())
+			spawner.update_obstacles(delta, actual_speed, biome.get_obstacle_speed())
 			spawner.update_bg_lines(delta, actual_speed, game_area, screen_size)
 	
 	_sync_fx()

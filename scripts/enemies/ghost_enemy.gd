@@ -19,5 +19,5 @@ func update(delta: float, _screen_size: Vector2, _game_area: Rect2, player_pos: 
 		pos += dir * speed * delta * 60.0
 	
 	float_time += delta * 3.0
-	pos.x += sin(float_time) * 0.5
+	pos.x += sin(float_time) * 0.5 * delta * 60.0
 	alpha -= delta * 0.1

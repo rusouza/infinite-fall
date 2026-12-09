@@ -178,10 +178,11 @@ func _compute_rock_body(tex: Texture2D) -> Rect2:
 		return Rect2(Vector2.ZERO, tex.get_size())
 	return Rect2(left, top, right - left + 1, bottom - top + 1)
 
-func update_obstacles(actual_speed: float, obstacle_speed_mult: float) -> void:
+func update_obstacles(delta: float, actual_speed: float, obstacle_speed_mult: float) -> void:
+	var step: float = actual_speed * obstacle_speed_mult * delta * 60.0
 	for i in range(obstacles.size() - 1, -1, -1):
 		obstacles[i]["prev_y"] = obstacles[i].y
-		obstacles[i].y -= actual_speed * obstacle_speed_mult
+		obstacles[i].y -= step
 		if obstacles[i].y + obstacles[i].get("cull_h", obstacles[i].h) < 0:
 			obstacles.remove_at(i)
 
@@ -194,8 +195,9 @@ func update_bg_lines(delta: float, actual_speed: float, game_area: Rect2, screen
 		})
 		line_timer = 0.0
 	
+	var line_step: float = actual_speed * 1.8 * delta * 60.0
 	for i in range(bg_lines.size() - 1, -1, -1):
-		bg_lines[i].y -= actual_speed * 1.8
+		bg_lines[i].y -= line_step
 		if bg_lines[i].y < 0:
 			bg_lines.remove_at(i)
 

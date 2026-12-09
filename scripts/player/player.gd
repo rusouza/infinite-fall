@@ -49,21 +49,23 @@ func _process(delta):
 	if world != null and bool(world.get("game_over")):
 		return
 
-	var input_x := 0.0
-	# A/D no teclado. Setas e o analógico do mobile continuam em ui_left/ui_right.
-	var move_left := Input.is_physical_key_pressed(KEY_A) or Input.is_action_pressed("ui_left")
-	var move_right := Input.is_physical_key_pressed(KEY_D) or Input.is_action_pressed("ui_right")
-	if move_left and not move_right:
-		input_x = 6.0 if controls_swapped else -6.0
-	elif move_right and not move_left:
-		input_x = -6.0 if controls_swapped else 6.0
-	if input_x < 0.0:
+	# A/D no teclado + setas/analógico virtual (ui_left/ui_right com força proporcional).
+	var axis: float = Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left")
+	if Input.is_physical_key_pressed(KEY_A) and not Input.is_physical_key_pressed(KEY_D):
+		axis = -1.0
+	elif Input.is_physical_key_pressed(KEY_D) and not Input.is_physical_key_pressed(KEY_A):
+		axis = 1.0
+	if controls_swapped:
+		axis = -axis
+	var input_x: float = axis * 6.0
+	if input_x < -0.05:
 		facing = -1.0
-	elif input_x > 0.0:
+	elif input_x > 0.05:
 		facing = 1.0
 	
-	# Vento empurra, mas não vira o sprite.
-	var delta_x := input_x + external_force
+	# Vento empurra, mas não vira o sprite. Normalizado para 60 FPS (independe de 90/120Hz no celular).
+	var frame_scale: float = delta * 60.0
+	var delta_x: float = (input_x + external_force) * frame_scale
 	
 	var min_x = game_area.position.x
 	var max_x = game_area.position.x + game_area.size.x - SIZE
