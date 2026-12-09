@@ -8,7 +8,7 @@ var tentacles: Array = []
 var bubbles: Array = []
 
 func _init(p_pos: Vector2, p_hp: int) -> void:
-	super._init(p_pos, 160.0, p_hp, "KRAKEN ABISSAL")
+	super._init(p_pos, 114.0, p_hp, "KRAKEN ABISSAL")
 	tint = Color(0.45, 0.85, 0.95, 1.0)
 
 func _pattern(delta: float, _screen_size: Vector2, game_area: Rect2, player_pos: Vector2, _biome_cycle: int) -> void:

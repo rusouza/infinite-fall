@@ -20,6 +20,12 @@ run/main_scene="uid://nhmk14pkqty2"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="uid://cdp4xkiauot1n"
 
+[autoload]
+
+DisplayFit="*res://scripts/ui/display_fit.gd"
+MobileDetector="*res://scripts/ui/mobile_detector.gd"
+MCPRuntimeProbe="*res://addons/godot_mcp/mcp_runtime_probe.gd"
+
 [display]
 
 window/size/viewport_width=1080
@@ -27,13 +33,7 @@ window/size/viewport_height=1920
 window/size/window_width_override=720
 window/size/window_height_override=1280
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
 window/handheld/orientation=1
-
-[autoload]
-
-DisplayFit="*res://scripts/ui/display_fit.gd"
-MobileDetector="*res://scripts/ui/mobile_detector.gd"
 
 [editor_plugins]
 
@@ -46,8 +46,8 @@ pointing/emulate_mouse_from_touch=false
 
 [rendering]
 
-environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

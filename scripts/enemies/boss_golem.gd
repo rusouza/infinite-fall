@@ -8,7 +8,7 @@ var rock_timer: float = 0.5
 var rocks: Array = []
 
 func _init(p_pos: Vector2, p_hp: int) -> void:
-	super._init(p_pos, 168.0, p_hp, "GOLEM DE PEDRA")
+	super._init(p_pos, 120.0, p_hp, "GOLEM DE PEDRA")
 	tint = Color(0.72, 0.68, 0.58, 1.0)
 
 func _pattern(delta: float, _screen_size: Vector2, game_area: Rect2, player_pos: Vector2, _biome_cycle: int) -> void:

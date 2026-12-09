@@ -8,7 +8,7 @@ var rain_timer: float = 0.2
 var drops: Array = []
 
 func _init(p_pos: Vector2, p_hp: int) -> void:
-	super._init(p_pos, 146.0, p_hp, "LORDE DEMÔNIO")
+	super._init(p_pos, 104.0, p_hp, "LORDE DEMÔNIO")
 	tint = Color(1.0, 0.48, 0.22, 1.0)
 
 func _pattern(delta: float, _screen_size: Vector2, game_area: Rect2, player_pos: Vector2, _biome_cycle: int) -> void:

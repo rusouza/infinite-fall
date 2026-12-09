@@ -431,7 +431,7 @@ func spawn_flame(screen_size: Vector2, game_area: Rect2):
 		start_y = randf() * screen_size.y
 	
 	var flame_speed: float = randf_range(2.0, 5.0)
-	var flame_size: float = randf_range(15.0, 30.0)
+	var flame_size: float = randf_range(30.0, 42.0)
 	var flame_life: float = randf_range(2.0, 4.0)
 	var flame_flicker_time: float = randf() * TAU
 	var flame_color_shift: float = randf()
@@ -520,7 +520,7 @@ func spawn_ghost(screen_size: Vector2, game_area: Rect2):
 	var start_x: float = game_area.position.x + randf() * game_area.size.x
 	var start_y: float = screen_size.y + 30.0
 	var ghost_speed: float = randf_range(1.5, 3.0)
-	var ghost_size: float = randf_range(20.0, 35.0)
+	var ghost_size: float = randf_range(35.0, 45.0)
 	
 	var ghost := GhostEnemy.new(Vector2(start_x, start_y), ghost_speed, ghost_size)
 	ghosts.append(ghost)
@@ -582,7 +582,7 @@ func spawn_fish(_screen_size: Vector2, game_area: Rect2):
 	var start_y: float = randf_range(game_area.position.y + 80.0, game_area.end.y - 120.0)
 	var fish_speed: float = randf_range(base_speed, base_speed + 3.0)
 	var fish_direction: float = 1.0 if from_left else -1.0
-	var fish_size: float = randf_range(25.0, 45.0)
+	var fish_size: float = randf_range(35.0, 48.0)
 	var fish_color: Color = Color("#3a7ca5") if randf() > 0.3 else Color("#5fb0e0")
 	
 	var fish := FishEnemy.new(Vector2(start_x, start_y), fish_speed, fish_size, fish_direction, fish_color)
@@ -632,7 +632,7 @@ func spawn_bird(_screen_size: Vector2, game_area: Rect2):
 	var start_y: float = randf_range(game_area.position.y + 40.0, game_area.end.y - 80.0)
 	var bird_speed: float = randf_range(2.0, 5.0)
 	var bird_direction: float = 1.0 if from_left else -1.0
-	var bird_size: float = randf_range(30.0, 50.0)
+	var bird_size: float = randf_range(36.0, 50.0)
 	
 	var bird := BirdEnemy.new(Vector2(start_x, start_y), bird_speed, bird_size, bird_direction)
 	birds.append(bird)

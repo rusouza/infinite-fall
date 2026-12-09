@@ -10,7 +10,7 @@ var gust_left: float = 0.0
 var wind_sign: float = 1.0
 
 func _init(p_pos: Vector2, p_hp: int) -> void:
-	super._init(p_pos, 150.0, p_hp, "O GRANDE ALBATROZ")
+	super._init(p_pos, 108.0, p_hp, "O GRANDE ALBATROZ")
 
 func _pattern(delta: float, screen_size: Vector2, game_area: Rect2, player_pos: Vector2, _biome_cycle: int) -> void:
 	_face(player_pos)

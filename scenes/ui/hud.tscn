@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3 uid="uid://dt6eyemewhe3d"]
+[gd_scene load_steps=26 format=3 uid="uid://dt6eyemewhe3d"]
 
 [ext_resource type="Script" uid="uid://c06cyop1mtekt" path="res://scripts/ui/hud.gd" id="1_ahhtf"]
 [ext_resource type="Script" uid="uid://cuaasqrliw8qk" path="res://scripts/ui/safeAreaMarginContainer.gd" id="2_5ysmq"]
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/biome_shift.png" id="11_biome"]
 [ext_resource type="Script" path="res://scripts/ui/game_over_mark.gd" id="12_mark"]
 [ext_resource type="Script" path="res://scripts/ui/biome_banner.gd" id="13_banner"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/pause_button.png" id="14_pause_icon"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oo0fn"]
 corner_radius_top_left = 16
@@ -260,21 +261,16 @@ offset_right = -4.0
 offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 8
 
-[node name="PauseButton" type="Button" parent="LeftPanel/VBoxLeft"]
-custom_minimum_size = Vector2(0, 48)
+[node name="PauseButton" type="TextureButton" parent="LeftPanel/VBoxLeft"]
+texture_filter = 1
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
-theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
-theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
-theme_override_fonts/font = ExtResource("3_pixelfont")
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBoxFlat_oo0fn")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_5ysmq")
-theme_override_styles/hover = SubResource("StyleBoxFlat_6fi6k")
-theme_override_styles/focus = SubResource("StyleBoxFlat_uo2fv")
-text = "PAUSA"
+size_flags_horizontal = 0
+texture_normal = ExtResource("14_pause_icon")
+ignore_texture_size = true
+stretch_mode = 5
 
 [node name="LivesContainer" type="HBoxContainer" parent="LeftPanel/VBoxLeft"]
 layout_mode = 2

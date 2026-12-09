@@ -3,8 +3,8 @@ extends Node2D
 var external_force: float = 0.0  # força externa (corrente, vento)
 
 const SIZE = 30
-# PNG quadrado com o corpo em faixa estreita. 2.2 deixa o corpo um pouco maior que o hitbox.
-const VISUAL_SIDE := SIZE * 2.2
+# Sprite pixel art 64x64. Visual 64x64 separado da hitbox (SIZE = 30).
+const VISUAL_SIDE: float = 64.0
 const SPRITE: Texture2D = preload("res://assets/sprites/player/player.png")
 
 var game_area: Rect2
@@ -31,9 +31,16 @@ func setup(area: Rect2):
 	reset_position()
 	is_ready = true
 	
+# Altura "de queda" do player. Pedras do oceano podem empurrá-lo para cima;
+# sem apoio ele volta a cair até aqui.
+var home_y: float = 0.0
+var on_rock: bool = false
+
 func reset_position():
 	position.x = game_area.position.x + game_area.size.x / 2 - SIZE / 2
-	position.y = game_area.size.y / 2 - SIZE / 2
+	home_y = game_area.size.y / 2 - SIZE / 2
+	position.y = home_y
+	on_rock = false
 
 func _process(delta):
 	if not is_ready:

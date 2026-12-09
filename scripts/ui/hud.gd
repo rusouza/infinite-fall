@@ -1,6 +1,9 @@
 extends Control
 class_name HUD
 
+const PAUSE_ICON: Texture2D = preload("res://assets/sprites/ui/pause_button.png")
+const PLAY_ICON: Texture2D = preload("res://assets/sprites/ui/play_button.png")
+
 var border_width: float
 var screen_size: Vector2
 
@@ -30,7 +33,8 @@ var _biome_shift_ready: bool = false
 @onready var game_over_biome: Label = $SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/BiomeRow/BiomeValue
 @onready var damage_label: Label = $SafeAreaMarginContainer/DamageLabel
 @onready var distancia_total_label: Label = $SafeAreaMarginContainer/GameOverPanel/Card/Box/Stats/DistanceRow/DistanciaTotalLabel
-@onready var pause_button: Button = $LeftPanel/VBoxLeft/PauseButton
+@onready var pause_button: TextureButton = $LeftPanel/VBoxLeft/PauseButton
+@onready var pause_menu: Control = $PauseMenu
 
 var best_score: int = 0
 var best_distance: float = 0.0
@@ -50,8 +54,9 @@ func _ready() -> void:
 	game_over_panel.hide()
 	biome_notification.visible = false
 	damage_notification.visible = false
-	# No PC o pause é o Esc. O botão fica só no export mobile.
-	pause_button.visible = OS.has_feature("mobile")
+	pause_button.visible = true
+	pause_menu.visibility_changed.connect(_sync_pause_icon)
+	_sync_pause_icon()
 	biome_shift.self_modulate = Color(0.45, 0.55, 0.7, 1)
 	biome_shift_time.text = "0/1"
 
@@ -245,6 +250,9 @@ func show_biome_notification(biome_name: String):
 	tween.tween_interval(2.0)
 	tween.tween_property(biome_notification, "modulate:a", 0.0, 0.5)
 	tween.tween_callback(func(): biome_notification.visible = false)
+
+func _sync_pause_icon() -> void:
+	pause_button.texture_normal = PLAY_ICON if pause_menu.visible else PAUSE_ICON
 
 func _on_pause_button_pressed() -> void:
 	pause_requested.emit()
